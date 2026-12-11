@@ -1,54 +1,25 @@
-# Remotion video
+# DispatchMaster launch video (RO)
 
-<p align="center">
-  <a href="https://github.com/remotion-dev/logo">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://github.com/remotion-dev/logo/raw/main/animated-logo-banner-dark.apng">
-      <img alt="Animated Remotion Logo" src="https://github.com/remotion-dev/logo/raw/main/animated-logo-banner-light.gif">
-    </picture>
-  </a>
-</p>
+Remotion project for the DispatchMaster launch video. Only the intro is built so far.
 
-Welcome to your Remotion project!
+## Intro (9 s, 1920×1080, 30 fps)
 
-## Commands
+| Scene | File | Length |
+|---|---|---|
+| 1. Separate tools (Google Maps, Trackmamic, Webeye, Excel, NTI GPS) merge into one app | `src/scenes/ToolsMerge.tsx` | 3 s |
+| 2. DispatchMaster "arrow" logo pops up | `src/scenes/LogoPop.tsx` | 0.5 s |
+| 3. Logo moves into the header, home page and sidebar float in, camera zooms into Status camioane, Operațiuni, Hartă flotă and Performanță | `src/scenes/HomeTour.tsx` | 5.5 s |
 
-**Install Dependencies**
+The app screens are rebuilt as React components in `src/app/` with invented
+data only (names, plates, trip codes, amounts). No real screenshots are used.
+Third-party tools are shown as plain text on generic icons, not their logos.
 
-```console
-npm i --loglevel=error
+Brand colours, font (Plus Jakarta Sans) and scene timings live in `src/brand.ts`.
+
+## Use it
+
+```bash
+npm i
+npm run dev                          # opens Remotion Studio for live preview
+npx remotion render Intro out/intro.mp4
 ```
-
-**Start Preview**
-
-```console
-npm run dev
-```
-
-**Render video**
-
-```console
-npx remotion render
-```
-
-**Upgrade Remotion**
-
-```console
-npx remotion upgrade
-```
-
-## Docs
-
-Get started with Remotion by reading the [fundamentals page](https://www.remotion.dev/docs/the-fundamentals).
-
-## Help
-
-We provide help on our [Discord server](https://discord.gg/6VzzNDwUwV).
-
-## Issues
-
-Found an issue with Remotion? [File an issue here](https://github.com/remotion-dev/remotion/issues/new).
-
-## License
-
-Note that for some entities a company license is needed. [Read the terms here](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md).
