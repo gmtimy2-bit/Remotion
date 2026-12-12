@@ -23,7 +23,7 @@ import {
 	Car,
 } from 'lucide-react';
 import {C} from '../brand';
-import {PlateChip, clamp, easeInOut, highlightStyle, useHighlight, useProgress} from './ui';
+import {PlateChip, clamp, easeInOut, useHighlight, useProgress} from './ui';
 
 // Flotă › Camioane › Mentenanță, rebuilt from Timi's screenshot. All data invented.
 
@@ -177,7 +177,7 @@ export const FlotaHeader: React.FC<{sub: string}> = ({sub}) => (
 
 const MaintRow: React.FC<{r: (typeof ROWS)[number]; i: number}> = ({r, i}) => {
 	const frame = useCurrentFrame();
-	const h = useHighlight(FLOTA_T.platePop + i * 5, 18);
+	const h = useHighlight(FLOTA_T.platePop + i * 3, 16);
 	const s = ST[r.st];
 	const urgent = r.st === 'over' || r.st === 'soon';
 	const pulse = urgent ? interpolate(Math.sin((frame - FLOTA_T.maint) / 5), [-1, 1], [0, 1]) * (frame >= FLOTA_T.maint ? 1 : 0) : 0;
@@ -187,7 +187,7 @@ const MaintRow: React.FC<{r: (typeof ROWS)[number]; i: number}> = ({r, i}) => {
 			<div style={{width: FLOTA_COLS[0], padding: '0 14px', display: 'flex', alignItems: 'center', gap: 10}}>
 				<Truck size={18} color={C.muted} />
 				<div>
-					<div style={{display: 'inline-block', borderRadius: 6, ...highlightStyle(h), scale: String(1 + 0.18 * h), transformOrigin: 'left center'}}>
+					<div style={{display: 'inline-block', scale: String(1 + 0.22 * h), transformOrigin: 'left center', position: 'relative', zIndex: h > 0.01 ? 2 : 1}}>
 						<PlateChip plate={r.plate} size={13} />
 					</div>
 					<div style={{fontSize: 11.5, color: C.muted, marginTop: 2, whiteSpace: 'nowrap'}}>{r.model}</div>

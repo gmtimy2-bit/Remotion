@@ -27,3 +27,29 @@ npm i
 npm run dev                          # opens Remotion Studio for live preview
 npx remotion render LaunchVideo out/video.mp4
 ```
+
+## Speed curves (Remotion Studio)
+
+Every kind of animation follows a speed curve you can change without touching
+the code. Open the Studio (`npx remotion studio`, or `npx.cmd remotion studio`
+in PowerShell), pick **LaunchVideo**, and open the **Props** panel on the right:
+
+- `showCurves`: tick it to draw the graph of every curve on top of the video.
+- `withAudio`: the voiceover on or off (off while the visuals are being finished).
+- `curves`: one curve per animation group, each with four numbers `x1, y1, x2, y2`
+  (a cubic bezier, as in CSS or After Effects). Only the shape of the motion
+  changes, never its length.
+
+| Curve | What it moves |
+| --- | --- |
+| camera | zooms and pans inside the app, and the map zoom |
+| sidebarRide | the ride down the sidebar while the menu floats in |
+| cursor | the mouse cursor gliding to what it clicks |
+| logoFly | the logo flying into the header |
+| content | cards, bars, highlights and fades on the pages |
+| alertsToBell | the document alerts flying into the bell |
+| outro | the login button turning into the lock, and the devices |
+
+Handy shapes: ease in and out `0.45, 0, 0.2, 1` · ease in only `0.5, 0, 1, 1` ·
+ease out only `0, 0, 0.2, 1` · linear `0, 0, 1, 1`. Press **Save** in the props
+panel to write your values back into `src/Root.tsx` (`DEFAULT_PROPS` in `src/curves.ts` holds the starting values).

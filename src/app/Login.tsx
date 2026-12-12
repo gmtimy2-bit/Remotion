@@ -3,7 +3,10 @@ import {Easing, interpolate, useCurrentFrame} from 'remotion';
 import {ArrowRight, Globe, Lock, LogOut, Mail, Settings, User} from 'lucide-react';
 import {C, fontFamily} from '../brand';
 import {LogoLockup} from '../components/Logo';
-import {clamp, easeInOut} from './ui';
+import {clamp} from './ui';
+import {curve} from '../curves';
+
+const easeInOut = curve('outro');
 
 // The ending: the user menu above the sidebar card, then the login page.
 // The login page follows the storyboard's description of the real one

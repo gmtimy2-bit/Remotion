@@ -11,12 +11,13 @@ import {PerformantaPage} from '../app/Performanta';
 import {FleetMapPage, MAP_T, ROUTE, mapPointAt} from '../app/FleetMap';
 import {Cursor} from '../components/Cursor';
 import {SIDEBAR_W} from '../brand';
+import {curve} from '../curves';
 import {IncasariCamionPage} from '../app/IncasariCamion';
-import {FlotaDocsPage} from '../app/FlotaDocs';
+import {FlotaDocsPage, alertLanding} from '../app/FlotaDocs';
 import {LOGIN_BTN, LOGIN_T, LoginPage, MENU_ITEMS, UserMenu, menuItemPt} from '../app/Login';
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
-const ease = Easing.bezier(0.45, 0, 0.2, 1);
+const ease = curve('camera');
 
 // Scene 3 onwards, one continuous take inside the app, going down the sidebar:
 // logo settles into the header → home page (held) → the sidebar floats in
@@ -24,39 +25,40 @@ const ease = Easing.bezier(0.45, 0, 0.2, 1);
 // hold) → Operațiuni › Curse Amazon Relay → Încasări pe camion → Hartă flotă →
 // Flotă › Documente → Mentenanță → Performanță → Dashboard (the summary) →
 // log out → login page. Every camera move is eased in and out.
-export const T = {
-	logoLand: 24,
-	sweep: 104, // first sidebar item appears
-	sweepLen: 86,
-	clickStatus: 226,
-	status: 230,
-	clickOps: 500,
-	ops: 504,
-	clickInc: 596, // tab: Încasări pe camion
-	inc: 600,
-	clickMap: 780,
-	map: 784,
-	clickFlota: 1114,
-	flota: 1118, // opens on Documente
-	clickMaint: 1278, // sub-tab: Mentenanță
-	maint: 1282,
-	clickPerf: 1468,
-	perf: 1472,
-	clickDash: 1628,
-	dash: 1632,
-	clickUser: 1832, // user card at the bottom of the sidebar
-	clickLogout: 1858,
-	login: 1864,
-	end: 1864 + 290, // LOGIN_T.end
-};
+// Each step is placed after the one before it, so changing one hold moves
+// everything after it along.
+const SWEEP = 104; // first sidebar item appears
+const SWEEP_LEN = 150; // the ride down the menu
+const t0 = {clickStatus: SWEEP + SWEEP_LEN + 36};
+const t1 = {...t0, status: t0.clickStatus + 4, clickOps: t0.clickStatus + 4 + 270};
+const t2 = {...t1, ops: t1.clickOps + 4, clickInc: t1.clickOps + 4 + 92}; // tab: Încasări pe camion
+const t3 = {...t2, inc: t2.clickInc + 4, clickMap: t2.clickInc + 4 + 180};
+const t4 = {...t3, map: t3.clickMap + 4, clickFlota: t3.clickMap + 4 + 330};
+const t5 = {...t4, flota: t4.clickFlota + 4, clickMaint: t4.clickFlota + 4 + 176}; // Flotă opens on Documente; then sub-tab Mentenanță
+const t6 = {...t5, maint: t5.clickMaint + 4, clickPerf: t5.clickMaint + 4 + 150};
+const t7 = {...t6, perf: t6.clickPerf + 4, clickDash: t6.clickPerf + 4 + 156};
+const t8 = {...t7, dash: t7.clickDash + 4, clickUser: t7.clickDash + 4 + 240}; // user card at the bottom of the sidebar
+const t9 = {...t8, clickLogout: t8.clickUser + 26, login: t8.clickUser + 32};
+export const T = {logoLand: 24, sweep: SWEEP, sweepLen: SWEEP_LEN, ...t9, end: t9.login + LOGIN_T.end};
 
 const NAV_COUNT = NAV.length + 1; // + SISTEM
-// Accelerating reveal: the gaps between items shrink going down.
-export const revealAt = (i: number) => T.sweep + T.sweepLen * (1 - Math.pow(1 - i / (NAV_COUNT - 1), 1.7));
-// Inverse of revealAt: which (fractional) item is appearing at a frame.
+// The ride follows the "sidebarRide" curve: item = curve(time).
+const ride = curve('sidebarRide');
+// Which (fractional) item is appearing at a frame.
 const itemAt = (frame: number) => {
 	const u = Math.min(1, Math.max(0, (frame - T.sweep) / T.sweepLen));
-	return (1 - Math.pow(1 - u, 1 / 1.7)) * (NAV_COUNT - 1);
+	return ride(u) * (NAV_COUNT - 1);
+};
+// When item i appears: the inverse of itemAt, found by bisection.
+export const revealAt = (i: number) => {
+	let lo = 0;
+	let hi = 1;
+	for (let k = 0; k < 24; k++) {
+		const mid = (lo + hi) / 2;
+		if (ride(mid) * (NAV_COUNT - 1) < i) lo = mid;
+		else hi = mid;
+	}
+	return T.sweep + T.sweepLen * hi;
 };
 const navYf = (x: number) => {
 	const i = Math.min(NAV_COUNT - 2, Math.floor(x));
@@ -69,7 +71,7 @@ const ZOOM_SIDEBAR = 2.3;
 
 type Key = [number, number, number, number]; // frame, focus x, focus y, scale
 const ID: [number, number, number] = [960, 540, 1];
-const SWEEP_END = revealAt(NAV_COUNT - 1) + 6;
+const SWEEP_END = T.sweep + T.sweepLen + 6;
 
 const MENU_FOCUS: [number, number, number] = [330, 780, 1.8];
 const CAMERA: Key[] = [
@@ -91,8 +93,8 @@ const CAMERA: Key[] = [
 	[T.status + 240, ...ID],
 	// Încasări pe camion: the ranking grows, then the lowest earner and why
 	[T.inc + 58, ...ID],
-	[T.inc + 88, 1125, 600, 1.15],
-	[T.inc + 168, 1125, 600, 1.15],
+	[T.inc + 88, 1085, 600, 1.15],
+	[T.inc + 168, 1085, 600, 1.15],
 	[T.clickMap - 6, ...ID],
 	[T.map + 200, ...ID],
 	[T.map + 235, 760, 560, 1.12],
@@ -103,15 +105,14 @@ const CAMERA: Key[] = [
 	[T.flota + 30, 760, 400, 1.35],
 	[T.flota + 76, 760, 640, 1.35],
 	[T.flota + 104, 1230, 400, 1.4],
-	[T.flota + 146, 1230, 400, 1.4],
+	[T.flota + 156, 1230, 400, 1.4],
 	[T.clickMaint - 10, ...ID],
 	// Flotă › Mentenanță: down the plates, then the upcoming maintenance
 	[T.maint + 14, ...ID],
 	[T.maint + 30, 560, 420, 1.5],
 	[T.maint + 84, 560, 720, 1.5],
 	[T.maint + 102, 1100, 440, 1.5],
-	[T.maint + 126, 1100, 440, 1.5],
-	[T.maint + 166, 1100, 720, 1.5],
+	[T.clickPerf - 14, 1100, 440, 1.5],
 	[T.clickPerf - 6, ...ID],
 	// Performanță: frame the KPI boxes and the Încasări și costuri chart
 	[T.perf + 12, ...ID],
@@ -125,9 +126,9 @@ const CAMERA: Key[] = [
 	[T.dash + 108, 1095, 560, 1.18],
 	[T.dash + 126, 1083, 646, 1.25],
 	[T.dash + 176, 1083, 646, 1.25],
-	[T.dash + 190, ...ID],
-	// log out: closer on the user card and its menu
-	[T.clickUser - 6, ...MENU_FOCUS],
+	[T.dash + 204, ...ID],
+	// log out: slowly closer on the user card and its menu
+	[T.clickUser - 8, ...MENU_FOCUS],
 	[T.login + 12, ...MENU_FOCUS],
 	[T.login + 13, ...ID],
 ];
@@ -181,7 +182,7 @@ const CURSOR_RUNS: {keys: {t: number; at: Pt; click?: boolean}[]; out: number}[]
 	{keys: [{t: T.clickDash - 28, at: fixed(760, 560)}, {t: T.clickDash, at: navPt(NAV_INDEX.dashboard), click: true}], out: T.clickDash + 22},
 	{
 		keys: [
-			{t: T.clickUser - 26, at: fixed(520, 760)},
+			{t: T.clickUser - 34, at: fixed(620, 700)},
 			{t: T.clickUser, at: fixed(140, 1032), click: true},
 			{t: T.clickLogout, at: fixed(...menuItemPt(MENU_ITEMS.length - 1)), click: true},
 		],
@@ -199,7 +200,7 @@ const cursorAt = (frame: number, cam: {fx: number; fy: number; s: number}) => {
 	else if (frame >= k[k.length - 1].t) p = k[k.length - 1].at(frame);
 	else {
 		const i = k.findIndex((key, j) => frame >= key.t && frame < k[j + 1].t);
-		const e = interpolate(frame, [k[i].t, k[i + 1].t], [0, 1], {...clamp, easing: Easing.bezier(0.5, 0, 0.15, 1)});
+		const e = interpolate(frame, [k[i].t, k[i + 1].t], [0, 1], {...clamp, easing: curve('cursor')});
 		const a = k[i].at(frame);
 		const b = k[i + 1].at(frame);
 		p = [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e];
@@ -241,7 +242,7 @@ export const AppTour: React.FC = () => {
 	const {fps} = useVideoConfig();
 
 	// Logo flight from screen centre to the header.
-	const fly = interpolate(frame, [5, T.logoLand], [0, 1], {...clamp, easing: Easing.bezier(0.65, 0, 0.25, 1)});
+	const fly = interpolate(frame, [5, T.logoLand], [0, 1], {...clamp, easing: curve('logoFly')});
 	const logoScale = interpolate(fly, [0, 1], [1, LOGO_HEADER / LOGO_BIG]);
 	const logoLeft = interpolate(fly, [0, 1], [960 - LOGO_GROUP_WIDTH / 2, HEADER_LOGO_LEFT]);
 	const logoTop = interpolate(fly, [0, 1], [540 - LOGO_BIG / 2, (TOPBAR_H - LOGO_HEADER) / 2]);
@@ -278,6 +279,9 @@ export const AppTour: React.FC = () => {
 					showHeaderLogo={frame >= T.logoLand}
 					contentOpacity={interpolate(frame, [16, 26], [0, 1], clamp)}
 					contentShift={interpolate(frame, [12, 30], [140, 0], {...clamp, easing: Easing.out(Easing.cubic)})}
+					bellCount={3 + [1, 2, 3, 4].filter((k) => frame >= T.flota + alertLanding(k)).length}
+					bellBump={Math.max(0, ...[0, 1, 2, 3, 4].map((k) => interpolate(frame - T.flota - alertLanding(k), [0, 4, 14], [0, 1, 0], clamp)))}
+					contentOverflow={frame >= T.flota && frame < T.clickMaint ? 'visible' : 'hidden'}
 				>
 					<Sequence from={14} durationInFrames={T.status + 8 - 14} layout="absolute-fill">
 						<AbsoluteFill style={{background: C.bg}}>

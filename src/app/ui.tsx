@@ -1,11 +1,13 @@
 import React from 'react';
-import {Easing, interpolate, random, useCurrentFrame} from 'remotion';
+import {interpolate, random, useCurrentFrame} from 'remotion';
+import {curve} from '../curves';
 import {C} from '../brand';
 
 // Shared bits for the report-style pages. All motion is eased in and out.
 
 export const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
-export const easeInOut = Easing.bezier(0.45, 0, 0.2, 1);
+/** Follows the "content" speed curve from the Studio. */
+export const easeInOut = curve('content');
 
 /** 0 → 1 → 0 bump used to "pop out" and highlight an element. */
 export const useHighlight = (start: number, dur = 20) => {

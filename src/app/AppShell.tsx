@@ -77,8 +77,13 @@ export const AppShell: React.FC<{
 	showHeaderLogo: boolean;
 	contentOpacity: number;
 	contentShift: number;
+	/** Bell badge count, and a 0..1 bump when something lands in it. */
+	bellCount?: number;
+	bellBump?: number;
+	/** Let a page draw over the top bar (alerts flying into the bell). */
+	contentOverflow?: 'hidden' | 'visible';
 	children: React.ReactNode;
-}> = ({title, active, reveal, chromeOpacity, showHeaderLogo, contentOpacity, contentShift, children}) => {
+}> = ({title, active, reveal, chromeOpacity, showHeaderLogo, contentOpacity, contentShift, children, bellCount = 3, bellBump = 0, contentOverflow = 'hidden'}) => {
 	return (
 		<div style={{position: 'absolute', inset: 0, background: C.teal, fontFamily, color: C.text}}>
 			{/* Top bar */}
@@ -98,8 +103,8 @@ export const AppShell: React.FC<{
 					<Pill>
 						<TriangleAlert size={18} /> Restricții azi <b style={{color: C.amber}}>AT · CH · LI</b>
 					</Pill>
-					<IconBtn>
-						<Bell size={20} />
+					<IconBtn scale={1 + 0.18 * bellBump} glow={bellBump}>
+						<Bell size={20} style={{rotate: `${Math.sin(bellBump * Math.PI * 3) * 14 * bellBump}deg`}} />
 						<div
 							style={{
 								position: 'absolute',
@@ -113,7 +118,7 @@ export const AppShell: React.FC<{
 								padding: '2px 6px',
 							}}
 						>
-							3
+							{bellCount}
 						</div>
 					</IconBtn>
 					<IconBtn>
@@ -244,7 +249,7 @@ export const AppShell: React.FC<{
 					bottom: 0,
 					background: C.bg,
 					borderTopLeftRadius: 18,
-					overflow: 'hidden',
+					overflow: contentOverflow,
 					opacity: contentOpacity,
 					translate: `${contentShift}px 0px`,
 				}}
@@ -274,7 +279,7 @@ const Pill: React.FC<{children: React.ReactNode}> = ({children}) => (
 	</div>
 );
 
-const IconBtn: React.FC<{children: React.ReactNode}> = ({children}) => (
+const IconBtn: React.FC<{children: React.ReactNode; scale?: number; glow?: number}> = ({children, scale = 1, glow = 0}) => (
 	<div
 		style={{
 			position: 'relative',
@@ -286,6 +291,8 @@ const IconBtn: React.FC<{children: React.ReactNode}> = ({children}) => (
 			display: 'flex',
 			alignItems: 'center',
 			justifyContent: 'center',
+			scale: String(scale),
+			boxShadow: glow ? `0 0 0 ${6 * glow}px rgba(242,165,22,${0.5 * glow})` : undefined,
 		}}
 	>
 		{children}

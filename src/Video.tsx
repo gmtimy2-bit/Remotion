@@ -1,14 +1,22 @@
 import React from 'react';
-import {Sequence, Series, staticFile, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Sequence, Series, staticFile, useVideoConfig} from 'remotion';
 import {Audio} from '@remotion/media';
-import {LOGO_DURATION, TOOLS_DURATION, TOUR_DURATION} from './brand';
+import {LOGO_DURATION, TOOLS_DURATION} from './brand';
 import {ToolsMerge} from './scenes/ToolsMerge';
 import {LogoPop} from './scenes/LogoPop';
-import {AppTour} from './scenes/AppTour';
+import {AppTour, T} from './scenes/AppTour';
 import {VO_FILE, VO_LINES} from './voiceover';
+import {VideoProps, setCurves} from './curves';
+import {CurvesOverlay} from './components/CurvesOverlay';
+
+export const TOUR_DURATION = T.end;
+export const VIDEO_DURATION = TOOLS_DURATION + LOGO_DURATION + TOUR_DURATION;
 
 // DispatchMaster launch video, following Timi's sketches.
-export const LaunchVideo: React.FC = () => {
+// Props (editable in Remotion Studio): the speed curves, a switch to show
+// their graphs on top of the video, and the voiceover on/off.
+export const LaunchVideo: React.FC<VideoProps> = ({curves, showCurves, withAudio}) => {
+	setCurves(curves);
 	const {fps} = useVideoConfig();
 	return (
 		<>
@@ -23,11 +31,18 @@ export const LaunchVideo: React.FC = () => {
 					<AppTour />
 				</Series.Sequence>
 			</Series>
-			{VO_LINES.map((l) => (
-				<Sequence key={l.name} name={`VO: ${l.name}`} from={Math.round(l.at * fps)} durationInFrames={Math.ceil((l.to - l.from) * fps)}>
-					<Audio src={staticFile(VO_FILE)} trimBefore={Math.round(l.from * fps)} trimAfter={Math.round(l.to * fps)} />
-				</Sequence>
-			))}
+			{withAudio
+				? VO_LINES.map((l) => (
+						<Sequence key={l.name} name={`VO: ${l.name}`} from={Math.round(l.at * fps)} durationInFrames={Math.ceil((l.to - l.from) * fps)}>
+							<Audio src={staticFile(VO_FILE)} trimBefore={Math.round(l.from * fps)} trimAfter={Math.round(l.to * fps)} />
+						</Sequence>
+					))
+				: null}
+			{showCurves ? (
+				<AbsoluteFill>
+					<CurvesOverlay />
+				</AbsoluteFill>
+			) : null}
 		</>
 	);
 };

@@ -3,7 +3,8 @@ import {interpolate, useCurrentFrame} from 'remotion';
 import {Bell, CircleCheck, Clock, Search, ShieldCheck, TriangleAlert, Truck} from 'lucide-react';
 import {C} from '../brand';
 import {FlotaHeader} from './FlotaMaint';
-import {PlateChip, clamp, easeInOut, highlightStyle, useHighlight, useProgress} from './ui';
+import {PlateChip, clamp, easeInOut, useHighlight, useProgress} from './ui';
+import {curve} from '../curves';
 
 // Flotă › Camioane › Documente: every truck's papers with their expiry dates,
 // and the alerts the app sends before something runs out. Built before Timi's
@@ -13,7 +14,14 @@ export const DOCS_T = {
 	rowPop: 12, // first plate pops; each next row 5 frames later
 	soon: 78, // cells about to expire start to pulse
 	notify: 96, // the alerts slide in, one after another
+	exit: 136, // they fly into the bell in the top bar, bottom one first
 };
+
+// Bell in the top bar, in this page's coordinates (content starts at 270, 72).
+const BELL = {x: 1920 - 24 - 42 - 12 - 42 - 12 - 21 - 270, y: 36 - 72};
+const ALERT_COUNT = 5; // header + 4 alerts
+/** When stack item k (0 = header) reaches the bell, relative to the page. */
+export const alertLanding = (k: number) => DOCS_T.exit + (ALERT_COUNT - 1 - k) * 4 + 16;
 
 type S = 'ok' | 'soon';
 const DOCS = ['ITP', 'RCA', 'CASCO', 'Rovinietă', 'Licență comunitară', 'Tahograf'];
@@ -101,7 +109,7 @@ export const FlotaDocsPage: React.FC = () => {
 
 const DocRow: React.FC<{r: (typeof ROWS)[number]; i: number}> = ({r, i}) => {
 	const frame = useCurrentFrame();
-	const h = useHighlight(DOCS_T.rowPop + i * 5, 18);
+	const h = useHighlight(DOCS_T.rowPop + i * 3, 16);
 	const pulse = frame >= DOCS_T.soon ? interpolate(Math.sin((frame - DOCS_T.soon) / 5), [-1, 1], [0, 1]) : 0;
 	const lit = interpolate(frame, [DOCS_T.soon - 8, DOCS_T.soon + 6], [0, 1], {...clamp, easing: easeInOut});
 	return (
@@ -109,7 +117,7 @@ const DocRow: React.FC<{r: (typeof ROWS)[number]; i: number}> = ({r, i}) => {
 			<div style={{width: COLS[0], padding: '0 14px', display: 'flex', alignItems: 'center', gap: 10}}>
 				<Truck size={18} color={C.muted} />
 				<div>
-					<div style={{display: 'inline-block', borderRadius: 6, ...highlightStyle(h), scale: String(1 + 0.18 * h), transformOrigin: 'left center'}}>
+					<div style={{display: 'inline-block', scale: String(1 + 0.22 * h), transformOrigin: 'left center', position: 'relative', zIndex: h > 0.01 ? 2 : 1}}>
 						<PlateChip plate={r.plate} size={13} />
 					</div>
 					<div style={{fontSize: 11.5, color: C.muted, marginTop: 2, whiteSpace: 'nowrap'}}>{r.model}</div>
@@ -153,58 +161,74 @@ const DocRow: React.FC<{r: (typeof ROWS)[number]; i: number}> = ({r, i}) => {
 };
 
 // Alerts stack in the corner: the app warns before the paperwork runs out.
+// Then they fly into the bell, one after another.
+const toBell = curve('alertsToBell');
 const Alerts: React.FC = () => {
 	const frame = useCurrentFrame();
 	const head = useProgress(DOCS_T.notify, 14);
+	const ref = {left: 1650 - 24 - 410, top: 86};
+	// rough centre of stack item k, to aim it at the bell
+	const centre = (k: number) => [ref.left + 205, k === 0 ? ref.top + 30 : ref.top + 70 + (k - 1) * 68 + 29];
+	const fly = (k: number): React.CSSProperties => {
+		const t = interpolate(frame, [alertLanding(k) - 16, alertLanding(k)], [0, 1], {...clamp, easing: toBell});
+		if (t <= 0) return {};
+		const [cx, cy] = centre(k);
+		return {
+			translate: `${(BELL.x - cx) * t}px ${(BELL.y - cy) * t}px`,
+			scale: String(1 - 0.92 * t),
+			opacity: interpolate(t, [0.7, 1], [1, 0], clamp),
+		};
+	};
 	return (
 		<div style={{position: 'absolute', right: 24, top: 86, width: 410, display: 'flex', flexDirection: 'column', gap: 10, zIndex: 5}}>
-			<div
-				style={{
-					opacity: head,
-					translate: `${(1 - head) * 40}px 0px`,
-					background: C.teal,
-					color: '#fff',
-					borderRadius: 14,
-					padding: '12px 16px',
-					display: 'flex',
-					alignItems: 'center',
-					gap: 10,
-					boxShadow: '0 18px 40px rgba(15,27,45,0.25)',
-				}}
-			>
-				<ShieldCheck size={22} color={C.amber} />
-				<div>
-					<div style={{fontWeight: 800, fontSize: 16}}>Alerte documente</div>
-					<div style={{fontSize: 13, opacity: 0.75}}>Te anunțăm cu 30 de zile înainte să expire</div>
+			<div style={{opacity: head, translate: `${(1 - head) * 40}px 0px`}}>
+				<div
+					style={{
+						background: C.teal,
+						color: '#fff',
+						borderRadius: 14,
+						padding: '12px 16px',
+						display: 'flex',
+						alignItems: 'center',
+						gap: 10,
+						boxShadow: '0 18px 40px rgba(15,27,45,0.25)',
+						...fly(0),
+					}}
+				>
+					<ShieldCheck size={22} color={C.amber} />
+					<div>
+						<div style={{fontWeight: 800, fontSize: 16}}>Alerte documente</div>
+						<div style={{fontSize: 13, opacity: 0.75}}>Te anunțăm cu 30 de zile înainte să expire</div>
+					</div>
 				</div>
 			</div>
 			{ALERTS.map((a, i) => {
 				const s = interpolate(frame, [DOCS_T.notify + 12 + i * 9, DOCS_T.notify + 28 + i * 9], [0, 1], {...clamp, easing: easeInOut});
 				return (
-					<div
-						key={a.plate + a.doc}
-						style={{
-							opacity: s,
-							translate: `${(1 - s) * 60}px 0px`,
-							background: C.card,
-							borderRadius: 12,
-							border: `1px solid ${C.border}`,
-							borderLeft: `4px solid ${i === 0 ? C.red : '#EA580C'}`,
-							padding: '10px 14px',
-							display: 'flex',
-							alignItems: 'center',
-							gap: 12,
-							boxShadow: '0 12px 28px rgba(15,27,45,0.16)',
-						}}
-					>
-						<div style={{width: 34, height: 34, borderRadius: 10, background: i === 0 ? '#FDE8E8' : '#FFEDD5', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-							{i === 0 ? <TriangleAlert size={17} color={C.red} /> : <Bell size={17} color="#C2410C" />}
-						</div>
-						<div style={{flex: 1}}>
-							<div style={{fontWeight: 700, fontSize: 14.5}}>
-								{a.doc} {a.when}
+					<div key={a.plate + a.doc} style={{opacity: s, translate: `${(1 - s) * 60}px 0px`}}>
+						<div
+							style={{
+								background: C.card,
+								borderRadius: 12,
+								border: `1px solid ${C.border}`,
+								borderLeft: `4px solid ${i === 0 ? C.red : '#EA580C'}`,
+								padding: '10px 14px',
+								display: 'flex',
+								alignItems: 'center',
+								gap: 12,
+								boxShadow: '0 12px 28px rgba(15,27,45,0.16)',
+								...fly(i + 1),
+							}}
+						>
+							<div style={{width: 34, height: 34, borderRadius: 10, background: i === 0 ? '#FDE8E8' : '#FFEDD5', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+								{i === 0 ? <TriangleAlert size={17} color={C.red} /> : <Bell size={17} color="#C2410C" />}
 							</div>
-							<div style={{fontSize: 12.5, color: C.muted, marginTop: 1}}>{a.plate} · notificare trimisă dispecerului</div>
+							<div style={{flex: 1}}>
+								<div style={{fontWeight: 700, fontSize: 14.5}}>
+									{a.doc} {a.when}
+								</div>
+								<div style={{fontSize: 12.5, color: C.muted, marginTop: 1}}>{a.plate} · notificare trimisă dispecerului</div>
+							</div>
 						</div>
 					</div>
 				);

@@ -21,6 +21,7 @@ import {
 	Star,
 	Truck,
 } from 'lucide-react';
+import {curve} from '../curves';
 import {C} from '../brand';
 import {BOUNDS, COUNTRIES, MAP_H, MAP_W} from '../data/europe';
 
@@ -28,7 +29,7 @@ import {BOUNDS, COUNTRIES, MAP_H, MAP_W} from '../data/europe';
 // Every plate, station, price and address is invented.
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
-const ease = Easing.bezier(0.45, 0, 0.2, 1);
+const ease = curve('camera');
 
 const merc = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
 const Y0 = merc(BOUNDS.lat1);
