@@ -1,5 +1,6 @@
 import {Easing} from 'remotion';
 import {z} from 'zod';
+import saved from './curves.json';
 
 // Speed curves ("graphs") for the animations, editable in Remotion Studio.
 // Each curve is a cubic bezier from (0,0) to (1,1), like in CSS or After
@@ -11,32 +12,25 @@ import {z} from 'zod';
 // Only the shape changes here, never the length of an animation.
 
 const point = z.number().min(0).max(1).step(0.01);
-const yPoint = z.number().min(-0.5).max(1.5).step(0.01);
+const yPoint = z.number().min(-0.3).max(1.3).step(0.01);
 const curveSchema = z.object({x1: point, y1: yPoint, x2: point, y2: yPoint});
 export type Curve = z.infer<typeof curveSchema>;
 
-const c = (x1: number, y1: number, x2: number, y2: number): Curve => ({x1, y1, x2, y2});
-
-export const DEFAULT_CURVES = {
-	/** Camera moves: zooms and pans between parts of a page. */
-	camera: c(0.45, 0, 0.2, 1),
-	/** The ride down the sidebar while the menu items float in. */
-	sidebarRide: c(0.32, 0, 0.75, 0.55),
-	/** The mouse cursor gliding to what it clicks. */
-	cursor: c(0.5, 0, 0.15, 1),
-	/** Logo flying from the centre into the header. */
-	logoFly: c(0.65, 0, 0.25, 1),
-	/** Things on a page: cards, bars, highlights, fades. */
-	content: c(0.45, 0, 0.2, 1),
-	/** Document alerts flying into the bell. */
-	alertsToBell: c(0.55, 0, 0.85, 0.4),
-	/** The login button turning into the lock, the lock and the devices. */
-	outro: c(0.45, 0, 0.2, 1),
-};
-export type CurveName = keyof typeof DEFAULT_CURVES;
+// The values live in src/curves.json, so the drag editor (`npm run curves`)
+// can save them and the Studio reloads straight away.
+export const CURVE_NAMES = ['camera', 'sidebarRide', 'cursor', 'logoFly', 'content', 'alertsToBell', 'outro'] as const;
+export type CurveName = (typeof CURVE_NAMES)[number];
+//   camera        zooms and pans inside the app, and the map zoom
+//   sidebarRide   the ride down the sidebar while the menu floats in
+//   cursor        the mouse cursor gliding to what it clicks
+//   logoFly       the logo flying from the centre into the header
+//   content       cards, bars, highlights and fades on the pages
+//   alertsToBell  the document alerts flying into the bell
+//   outro         the login button turning into the lock, and the devices
+export const DEFAULT_CURVES = saved as Record<CurveName, Curve>;
 
 export const curvesSchema = z.object(
-	Object.fromEntries(Object.keys(DEFAULT_CURVES).map((k) => [k, curveSchema])) as Record<CurveName, typeof curveSchema>,
+	Object.fromEntries(CURVE_NAMES.map((k) => [k, curveSchema])) as Record<CurveName, typeof curveSchema>,
 );
 
 export const videoSchema = z.object({

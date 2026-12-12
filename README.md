@@ -28,7 +28,13 @@ npm run dev                          # opens Remotion Studio for live preview
 npx remotion render LaunchVideo out/video.mp4
 ```
 
-## Speed curves (Remotion Studio)
+## Speed curves
+
+**Drag editor:** with the Studio running, open a second terminal and run
+`npm run curves` (`npm.cmd run curves` in PowerShell). It opens
+http://localhost:3010, where you drag the orange handles of each curve. Every
+change saves into `src/curves.json` and the Studio reloads by itself.
+
 
 Every kind of animation follows a speed curve you can change without touching
 the code. Open the Studio (`npx remotion studio`, or `npx.cmd remotion studio`

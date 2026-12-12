@@ -1,6 +1,6 @@
 import React from 'react';
 import {fontFamily} from '../brand';
-import {CurveName, DEFAULT_CURVES, getCurves} from '../curves';
+import {CURVE_NAMES, CurveName, getCurves} from '../curves';
 
 const LABELS: Record<CurveName, string> = {
 	camera: 'Camera (zoom și panoramare)',
@@ -32,7 +32,7 @@ export const CurvesOverlay: React.FC = () => {
 				color: '#fff',
 			}}
 		>
-			{(Object.keys(DEFAULT_CURVES) as CurveName[]).map((name) => {
+			{CURVE_NAMES.map((name) => {
 				const k = curves[name];
 				const P = (x: number, y: number) => `${20 + x * S} ${10 + (1 - y) * S}`;
 				return (
