@@ -326,11 +326,13 @@ const TRIPS = [
 	{code: 'T-1DEMO94M', from: 'DMA1', to: 'DME3', d1: '15.12.2026 07:00', d2: '16.12.2026 12:20', km: '1,876 km', price: '€4,600.00', perKm: '€2.45/km', plate: 'B 448 DMO', drivers: 'G. Marin, D. Pop'},
 ];
 
-export const OperatiuniPage: React.FC = () => {
-	const tabs = ['Curse Amazon Relay', 'Încasări săptămânale', 'Încasări pe camion'];
-	return (
-		<div style={{padding: '28px 36px', width: PAGE_W}}>
-			<Enter delay={0} dy={12}>
+export const OPS_TABS = ['Curse Amazon Relay', 'Încasări săptămânale', 'Încasări pe camion'];
+export const OPS_PAGE_W = PAGE_W;
+
+/** The Operațiuni tab row; `active` is the selected tab. */
+export const OpsTabs: React.FC<{active: number; animate?: boolean}> = ({active, animate = true}) => {
+	const tabs = OPS_TABS;
+	const row = (
 				<div style={{display: 'flex', gap: 14}}>
 					{tabs.map((t, i) => (
 						<div
@@ -339,9 +341,9 @@ export const OperatiuniPage: React.FC = () => {
 								flex: 1,
 								height: 64,
 								borderRadius: 14,
-								background: i === 0 ? '#4A55C8' : C.card,
-								color: i === 0 ? '#fff' : C.text,
-								border: `1px solid ${i === 0 ? '#4A55C8' : C.border}`,
+								background: i === active ? '#4A55C8' : C.card,
+								color: i === active ? '#fff' : C.text,
+								border: `1px solid ${i === active ? '#4A55C8' : C.border}`,
 								display: 'flex',
 								alignItems: 'center',
 								gap: 12,
@@ -371,7 +373,20 @@ export const OperatiuniPage: React.FC = () => {
 						<RefreshCw size={18} /> Sincronizare <div style={{width: 9, height: 9, borderRadius: 5, background: C.green}} />
 					</div>
 				</div>
-			</Enter>
+	);
+	return animate ? (
+		<Enter delay={0} dy={12}>
+			{row}
+		</Enter>
+	) : (
+		row
+	);
+};
+
+export const OperatiuniPage: React.FC = () => {
+	return (
+		<div style={{padding: '28px 36px', width: PAGE_W}}>
+			<OpsTabs active={0} />
 			<Enter delay={3} dy={12}>
 				<div style={{display: 'flex', gap: 12, marginTop: 20, alignItems: 'center'}}>
 					<Seg active={false}>Programate</Seg>

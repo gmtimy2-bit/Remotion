@@ -65,6 +65,50 @@ export const FlotaMaintPage: React.FC = () => {
 	const enter = useProgress(0, 12);
 	return (
 		<div style={{position: 'absolute', inset: 0, padding: '18px 24px', opacity: enter}}>
+			<FlotaHeader sub="Mentenanță" />
+			{/* filters */}
+			<div style={{display: 'flex', gap: 8, marginTop: 10, alignItems: 'center'}}>
+				<div style={{width: 240, height: 34, borderRadius: 9, border: `1px solid ${C.border}`, background: C.card, display: 'flex', alignItems: 'center', gap: 6, padding: '0 10px', color: '#94A3B8', fontSize: 14}}>
+					<Search size={15} /> Filtrează...
+				</div>
+				<Pill>
+					<UserX size={14} /> Fără șofer 1
+				</Pill>
+				<div style={{width: 20}} />
+				{[
+					['Toate', 14, C.text],
+					['OK', 4, C.green],
+					['În curând', 2, '#C2410C'],
+					['Depășită', 2, C.red],
+					['Fără istoric', 6, C.muted],
+				].map(([t, n, c]) => (
+					<Pill key={t as string} active={t === 'Toate'}>
+						<span style={{color: c as string}}>{t}</span> <span style={{opacity: 0.6}}>{n}</span>
+					</Pill>
+				))}
+			</div>
+
+			{/* table */}
+			<div style={{marginTop: 12, background: C.card, borderRadius: 12, border: `1px solid ${C.border}`}}>
+				<div style={{display: 'flex', height: 38, alignItems: 'center', fontSize: 12, fontWeight: 700, color: C.muted, letterSpacing: '0.04em', borderBottom: `1px solid ${C.border}`}}>
+					{['CAMION', 'KILOMETRAJ ACTUAL', 'URMĂTOAREA MENTENANȚĂ', 'ULTIMA LUCRARE', 'COSTURI MENTENANȚĂ (AN)', ''].map((h, i) => (
+						<div key={h + i} style={{width: FLOTA_COLS[i], padding: '0 14px', textAlign: i === 4 ? 'right' : 'left'}}>
+							{h}
+						</div>
+					))}
+				</div>
+				{ROWS.map((r, i) => (
+					<MaintRow key={r.plate} r={r} i={i} />
+				))}
+			</div>
+			<Callout />
+		</div>
+	);
+};
+
+/** Flotă top tabs and the Camioane sub-tabs; `sub` is the selected sub-tab. */
+export const FlotaHeader: React.FC<{sub: string}> = ({sub}) => (
+	<>
 			{/* top tabs */}
 			<div style={{display: 'flex', gap: 22, fontSize: 15, fontWeight: 600, color: C.muted, height: 36, alignItems: 'center'}}>
 				{(
@@ -111,10 +155,10 @@ export const FlotaMaintPage: React.FC = () => {
 							gap: 6,
 							padding: '6px 12px',
 							borderRadius: 8,
-							background: t === 'Mentenanță' ? C.card : 'transparent',
-							border: t === 'Mentenanță' ? `1px solid ${C.border}` : '1px solid transparent',
-							fontWeight: t === 'Mentenanță' ? 700 : 500,
-							color: t === 'Mentenanță' ? C.text : C.muted,
+							background: t === sub ? C.card : 'transparent',
+							border: t === sub ? `1px solid ${C.border}` : '1px solid transparent',
+							fontWeight: t === sub ? 700 : 500,
+							color: t === sub ? C.text : C.muted,
 						}}
 					>
 						<I size={14} /> {t}
@@ -124,48 +168,12 @@ export const FlotaMaintPage: React.FC = () => {
 								<span style={{color: '#C2410C', fontSize: 12}}>2</span>
 							</>
 						) : null}
+						{t === 'Documente' ? <span style={{color: '#C2410C', fontSize: 12}}>4</span> : null}
 					</span>
 				))}
 			</div>
-			{/* filters */}
-			<div style={{display: 'flex', gap: 8, marginTop: 10, alignItems: 'center'}}>
-				<div style={{width: 240, height: 34, borderRadius: 9, border: `1px solid ${C.border}`, background: C.card, display: 'flex', alignItems: 'center', gap: 6, padding: '0 10px', color: '#94A3B8', fontSize: 14}}>
-					<Search size={15} /> Filtrează...
-				</div>
-				<Pill>
-					<UserX size={14} /> Fără șofer 1
-				</Pill>
-				<div style={{width: 20}} />
-				{[
-					['Toate', 14, C.text],
-					['OK', 4, C.green],
-					['În curând', 2, '#C2410C'],
-					['Depășită', 2, C.red],
-					['Fără istoric', 6, C.muted],
-				].map(([t, n, c]) => (
-					<Pill key={t as string} active={t === 'Toate'}>
-						<span style={{color: c as string}}>{t}</span> <span style={{opacity: 0.6}}>{n}</span>
-					</Pill>
-				))}
-			</div>
-
-			{/* table */}
-			<div style={{marginTop: 12, background: C.card, borderRadius: 12, border: `1px solid ${C.border}`}}>
-				<div style={{display: 'flex', height: 38, alignItems: 'center', fontSize: 12, fontWeight: 700, color: C.muted, letterSpacing: '0.04em', borderBottom: `1px solid ${C.border}`}}>
-					{['CAMION', 'KILOMETRAJ ACTUAL', 'URMĂTOAREA MENTENANȚĂ', 'ULTIMA LUCRARE', 'COSTURI MENTENANȚĂ (AN)', ''].map((h, i) => (
-						<div key={h + i} style={{width: FLOTA_COLS[i], padding: '0 14px', textAlign: i === 4 ? 'right' : 'left'}}>
-							{h}
-						</div>
-					))}
-				</div>
-				{ROWS.map((r, i) => (
-					<MaintRow key={r.plate} r={r} i={i} />
-				))}
-			</div>
-			<Callout />
-		</div>
-	);
-};
+	</>
+);
 
 const MaintRow: React.FC<{r: (typeof ROWS)[number]; i: number}> = ({r, i}) => {
 	const frame = useCurrentFrame();

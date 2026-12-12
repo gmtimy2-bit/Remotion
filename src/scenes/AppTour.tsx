@@ -11,31 +11,43 @@ import {PerformantaPage} from '../app/Performanta';
 import {FleetMapPage, MAP_T, ROUTE, mapPointAt} from '../app/FleetMap';
 import {Cursor} from '../components/Cursor';
 import {SIDEBAR_W} from '../brand';
+import {IncasariCamionPage} from '../app/IncasariCamion';
+import {FlotaDocsPage} from '../app/FlotaDocs';
+import {LoginPage, MENU_ITEMS, UserMenu, menuItemPt} from '../app/Login';
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 const ease = Easing.bezier(0.45, 0, 0.2, 1);
 
 // Scene 3 onwards, one continuous take inside the app, going down the sidebar:
 // logo settles into the header → home page (held) → the sidebar floats in
-// while the camera rides down it, faster and faster → Dashboard → Status
-// camioane (long hold) → Operațiuni → Hartă flotă → Flotă › Mentenanță →
-// Performanță. Every camera move is eased in and out.
+// while the camera rides down it, faster and faster → Status camioane (long
+// hold) → Operațiuni › Curse Amazon Relay → Încasări pe camion → Hartă flotă →
+// Flotă › Documente → Mentenanță → Performanță → Dashboard (the summary) →
+// log out → login page. Every camera move is eased in and out.
 export const T = {
 	logoLand: 24,
 	sweep: 104, // first sidebar item appears
 	sweepLen: 86,
-	clickDash: 226,
-	dash: 230,
-	clickStatus: 426,
-	status: 430,
-	clickOps: 700,
-	ops: 704,
-	clickMap: 796,
-	map: 800,
-	clickFlota: 1130,
-	flota: 1134,
-	clickPerf: 1320,
-	perf: 1324,
+	clickStatus: 226,
+	status: 230,
+	clickOps: 500,
+	ops: 504,
+	clickInc: 596, // tab: Încasări pe camion
+	inc: 600,
+	clickMap: 780,
+	map: 784,
+	clickFlota: 1114,
+	flota: 1118, // opens on Documente
+	clickMaint: 1278, // sub-tab: Mentenanță
+	maint: 1282,
+	clickPerf: 1468,
+	perf: 1472,
+	clickDash: 1628,
+	dash: 1632,
+	clickUser: 1832, // user card at the bottom of the sidebar
+	clickLogout: 1858,
+	login: 1864,
+	end: 1980,
 };
 
 const NAV_COUNT = NAV.length + 1; // + SISTEM
@@ -59,23 +71,16 @@ type Key = [number, number, number, number]; // frame, focus x, focus y, scale
 const ID: [number, number, number] = [960, 540, 1];
 const SWEEP_END = revealAt(NAV_COUNT - 1) + 6;
 
+const MENU_FOCUS: [number, number, number] = [330, 780, 1.8];
 const CAMERA: Key[] = [
 	[0, ...ID],
 	[60, ...ID],
 	[T.sweep - 14, 960, 540, 1.04],
 	[T.sweep, SIDEBAR_FX, navY(0), ZOOM_SIDEBAR],
 	[SWEEP_END, SIDEBAR_FX, navY(NAV_COUNT - 1), ZOOM_SIDEBAR + 0.25],
-	// back up to Dashboard
-	[T.clickDash - 2, 520, 330, 1.7],
-	[T.clickDash + 6, 520, 330, 1.7],
-	[T.dash + 16, ...ID],
-	// Dashboard: KPI cards, pan down to Venituri zilnice, then Activitate dispeceri
-	[T.dash + 30, 1095, 330, 1.15],
-	[T.dash + 88, 1095, 330, 1.15],
-	[T.dash + 108, 1095, 560, 1.18],
-	[T.dash + 126, 1083, 646, 1.25],
-	[T.dash + 176, 1083, 646, 1.25],
-	[T.clickStatus - 6, ...ID],
+	// back up to Status camioane
+	[T.clickStatus - 2, 520, 360, 1.7],
+	[T.clickStatus + 6, 520, 360, 1.7],
 	[T.status + 18, ...ID],
 	// Status camioane: look at the status column, then drivers and tachograph
 	[T.status + 50, ...ID],
@@ -84,22 +89,46 @@ const CAMERA: Key[] = [
 	[T.status + 160, 1450, 460, 1.45],
 	[T.status + 210, 1450, 560, 1.45],
 	[T.status + 240, ...ID],
+	// Încasări pe camion: the ranking grows, then the lowest earner and why
+	[T.inc + 58, ...ID],
+	[T.inc + 88, 1125, 600, 1.15],
+	[T.inc + 168, 1125, 600, 1.15],
+	[T.clickMap - 6, ...ID],
 	[T.map + 200, ...ID],
 	[T.map + 235, 760, 560, 1.12],
 	[T.map + 320, 760, 560, 1.12],
 	[T.clickFlota - 4, ...ID],
-	// Flotă › Mentenanță: down the plates, then the upcoming maintenance
+	// Flotă › Documente: down the expiry dates, then the alerts
 	[T.flota + 14, ...ID],
-	[T.flota + 30, 560, 420, 1.5],
-	[T.flota + 84, 560, 720, 1.5],
-	[T.flota + 102, 1100, 440, 1.5],
-	[T.flota + 126, 1100, 440, 1.5],
-	[T.flota + 166, 1100, 720, 1.5],
+	[T.flota + 30, 760, 400, 1.35],
+	[T.flota + 76, 760, 640, 1.35],
+	[T.flota + 104, 1400, 400, 1.4],
+	[T.flota + 146, 1400, 400, 1.4],
+	[T.clickMaint - 10, ...ID],
+	// Flotă › Mentenanță: down the plates, then the upcoming maintenance
+	[T.maint + 14, ...ID],
+	[T.maint + 30, 560, 420, 1.5],
+	[T.maint + 84, 560, 720, 1.5],
+	[T.maint + 102, 1100, 440, 1.5],
+	[T.maint + 126, 1100, 440, 1.5],
+	[T.maint + 166, 1100, 720, 1.5],
 	[T.clickPerf - 6, ...ID],
 	// Performanță: frame the KPI boxes and the Încasări și costuri chart
 	[T.perf + 12, ...ID],
 	[T.perf + 32, 1095, 470, 1.45],
-	[T.perf + 200, 1095, 470, 1.45],
+	[T.clickDash - 14, 1095, 470, 1.45],
+	[T.clickDash - 2, ...ID],
+	// Dashboard: KPI cards, pan down to Venituri zilnice, then Activitate dispeceri
+	[T.dash + 16, ...ID],
+	[T.dash + 30, 1095, 330, 1.15],
+	[T.dash + 88, 1095, 330, 1.15],
+	[T.dash + 108, 1095, 560, 1.18],
+	[T.dash + 126, 1083, 646, 1.25],
+	[T.dash + 176, 1083, 646, 1.25],
+	[T.dash + 190, ...ID],
+	// log out: closer on the user card and its menu
+	[T.clickUser - 6, ...MENU_FOCUS],
+	[T.login, ...MENU_FOCUS],
 ];
 
 const cameraAt = (frame: number) => {
@@ -128,10 +157,14 @@ const A = ROUTE[0];
 const B = ROUTE[ROUTE.length - 1];
 
 // Each run: the cursor fades in, glides between targets and clicks on arrival.
+// Where the two in-page tabs sit, in app coordinates (checked on stills).
+const INC_TAB: [number, number] = [1192, 132];
+const MAINT_TAB: [number, number] = [612, 152];
+
 const CURSOR_RUNS: {keys: {t: number; at: Pt; click?: boolean}[]; out: number}[] = [
-	{keys: [{t: T.clickDash - 30, at: fixed(560, 520)}, {t: T.clickDash, at: navPt(NAV_INDEX.dashboard), click: true}], out: T.clickDash + 20},
-	{keys: [{t: T.clickStatus - 30, at: fixed(900, 640)}, {t: T.clickStatus, at: navPt(NAV_INDEX.status), click: true}], out: T.clickStatus + 22},
+	{keys: [{t: T.clickStatus - 30, at: fixed(560, 560)}, {t: T.clickStatus, at: navPt(NAV_INDEX.status), click: true}], out: T.clickStatus + 20},
 	{keys: [{t: T.clickOps - 30, at: fixed(900, 760)}, {t: T.clickOps, at: navPt(NAV_INDEX.operatiuni), click: true}], out: T.clickOps + 22},
+	{keys: [{t: T.clickInc - 30, at: fixed(980, 520)}, {t: T.clickInc, at: fixed(INC_TAB[0], INC_TAB[1]), click: true}], out: T.clickInc + 22},
 	{keys: [{t: T.clickMap - 28, at: fixed(760, 700)}, {t: T.clickMap, at: navPt(NAV_INDEX.harta), click: true}], out: T.clickMap + 22},
 	{
 		keys: [
@@ -142,7 +175,17 @@ const CURSOR_RUNS: {keys: {t: number; at: Pt; click?: boolean}[]; out: number}[]
 		out: T.map + MAP_T.clickB + 24,
 	},
 	{keys: [{t: T.clickFlota - 28, at: fixed(820, 760)}, {t: T.clickFlota, at: navPt(NAV_INDEX.flota), click: true}], out: T.clickFlota + 22},
+	{keys: [{t: T.clickMaint - 28, at: fixed(900, 520)}, {t: T.clickMaint, at: fixed(MAINT_TAB[0], MAINT_TAB[1]), click: true}], out: T.clickMaint + 22},
 	{keys: [{t: T.clickPerf - 28, at: fixed(820, 760)}, {t: T.clickPerf, at: navPt(NAV_INDEX.performanta), click: true}], out: T.clickPerf + 22},
+	{keys: [{t: T.clickDash - 28, at: fixed(760, 560)}, {t: T.clickDash, at: navPt(NAV_INDEX.dashboard), click: true}], out: T.clickDash + 22},
+	{
+		keys: [
+			{t: T.clickUser - 26, at: fixed(520, 760)},
+			{t: T.clickUser, at: fixed(140, 1032), click: true},
+			{t: T.clickLogout, at: fixed(...menuItemPt(MENU_ITEMS.length - 1)), click: true},
+		],
+		out: T.clickLogout + 8,
+	},
 ];
 
 const cursorAt = (frame: number, cam: {fx: number; fy: number; s: number}) => {
@@ -171,26 +214,29 @@ const cursorAt = (frame: number, cam: {fx: number; fy: number; s: number}) => {
 	};
 };
 
+// Pages in order; `click` is when its nav item (or tab) gets clicked.
 const PAGES = [
-	{start: T.dash, nav: NAV_INDEX.dashboard, title: 'Dashboard', Page: DashboardPage},
-	{start: T.status, nav: NAV_INDEX.status, title: 'Status camioane', Page: StatusTablePage},
-	{start: T.ops, nav: NAV_INDEX.operatiuni, title: 'Operațiuni', Page: OperatiuniPage},
-	{start: T.map, nav: NAV_INDEX.harta, title: 'Hartă flotă', Page: FleetMapPage},
-	{start: T.flota, nav: NAV_INDEX.flota, title: 'Flotă', Page: FlotaMaintPage},
-	{start: T.perf, nav: NAV_INDEX.performanta, title: 'Performanță', Page: PerformantaPage},
+	{click: T.clickStatus, start: T.status, nav: NAV_INDEX.status, title: 'Status camioane', Page: StatusTablePage},
+	{click: T.clickOps, start: T.ops, nav: NAV_INDEX.operatiuni, title: 'Operațiuni', Page: OperatiuniPage},
+	{click: T.clickInc, start: T.inc, nav: NAV_INDEX.operatiuni, title: 'Operațiuni', Page: IncasariCamionPage},
+	{click: T.clickMap, start: T.map, nav: NAV_INDEX.harta, title: 'Hartă flotă', Page: FleetMapPage},
+	{click: T.clickFlota, start: T.flota, nav: NAV_INDEX.flota, title: 'Flotă', Page: FlotaDocsPage},
+	{click: T.clickMaint, start: T.maint, nav: NAV_INDEX.flota, title: 'Flotă', Page: FlotaMaintPage},
+	{click: T.clickPerf, start: T.perf, nav: NAV_INDEX.performanta, title: 'Performanță', Page: PerformantaPage},
+	{click: T.clickDash, start: T.dash, nav: NAV_INDEX.dashboard, title: 'Dashboard', Page: DashboardPage},
 ];
-const CLICKS = [
-	{at: T.clickDash, nav: NAV_INDEX.dashboard},
-	{at: T.clickStatus, nav: NAV_INDEX.status},
-	{at: T.clickOps, nav: NAV_INDEX.operatiuni},
-	{at: T.clickMap, nav: NAV_INDEX.harta},
-	{at: T.clickFlota, nav: NAV_INDEX.flota},
-	{at: T.clickPerf, nav: NAV_INDEX.performanta},
-];
+// A nav item stays lit from its click until a different item is clicked.
+const NAV_WINDOWS = PAGES.reduce<{nav: number; on: number; off: number}[]>((acc, p) => {
+	const last = acc[acc.length - 1];
+	if (last && last.nav === p.nav) return acc;
+	if (last) last.off = p.click;
+	acc.push({nav: p.nav, on: p.click, off: T.end + 10});
+	return acc;
+}, []);
 
 export const AppTour: React.FC = () => {
 	const frame = useCurrentFrame();
-	const {fps, durationInFrames} = useVideoConfig();
+	const {fps} = useVideoConfig();
 
 	// Logo flight from screen centre to the header.
 	const fly = interpolate(frame, [5, T.logoLand], [0, 1], {...clamp, easing: Easing.bezier(0.65, 0, 0.25, 1)});
@@ -198,16 +244,14 @@ export const AppTour: React.FC = () => {
 	const logoLeft = interpolate(fly, [0, 1], [960 - LOGO_GROUP_WIDTH / 2, HEADER_LOGO_LEFT]);
 	const logoTop = interpolate(fly, [0, 1], [540 - LOGO_BIG / 2, (TOPBAR_H - LOGO_HEADER) / 2]);
 
-	const bounds = [...PAGES.map((p) => p.start), durationInFrames + 10];
+	const bounds = [...PAGES.map((p) => p.start), T.end + 10];
 	const active = (i: number) => {
 		if (i === NAV_INDEX.acasa) {
-			return interpolate(frame, [T.clickDash - 2, T.clickDash + 2], [1, 0], clamp);
+			return interpolate(frame, [T.clickStatus - 2, T.clickStatus + 2], [1, 0], clamp);
 		}
-		const k = PAGES.findIndex((p) => p.nav === i);
-		if (k === -1) return 0;
-		const on = CLICKS[k].at;
-		const off = k + 1 < CLICKS.length ? CLICKS[k + 1].at : durationInFrames + 10;
-		return Math.min(interpolate(frame, [on - 2, on + 2], [0, 1], clamp), interpolate(frame, [off - 2, off + 2], [1, 0], clamp));
+		const w = NAV_WINDOWS.find((x) => x.nav === i && frame >= x.on - 3 && frame <= x.off + 3);
+		if (!w) return 0;
+		return Math.min(interpolate(frame, [w.on - 2, w.on + 2], [0, 1], clamp), interpolate(frame, [w.off - 2, w.off + 2], [1, 0], clamp));
 	};
 	const reveal = (i: number) => spring({frame: frame - revealAt(i), fps, config: {damping: 14, stiffness: 170}});
 
@@ -233,21 +277,29 @@ export const AppTour: React.FC = () => {
 					contentOpacity={interpolate(frame, [16, 26], [0, 1], clamp)}
 					contentShift={interpolate(frame, [12, 30], [140, 0], {...clamp, easing: Easing.out(Easing.cubic)})}
 				>
-					<Sequence from={14} durationInFrames={T.dash + 8 - 14} layout="absolute-fill">
+					<Sequence from={14} durationInFrames={T.status + 8 - 14} layout="absolute-fill">
 						<AbsoluteFill style={{background: C.bg}}>
 							<HomePage />
 						</AbsoluteFill>
 					</Sequence>
 					{PAGES.map((p, k) => (
-						<Sequence key={p.title} from={p.start} durationInFrames={bounds[k + 1] + 8 - p.start} layout="absolute-fill">
+						<Sequence key={p.start} from={p.start} durationInFrames={bounds[k + 1] + 8 - p.start} layout="absolute-fill">
 							<AbsoluteFill style={{background: C.bg, opacity: interpolate(frame, [p.start, p.start + 6], [0, 1], clamp)}}>
 								<p.Page />
 							</AbsoluteFill>
 						</Sequence>
 					))}
 				</AppShell>
+				<UserMenu
+					open={interpolate(frame, [T.clickUser + 1, T.clickUser + 10], [0, 1], {...clamp, easing: ease})}
+					hover={interpolate(frame, [T.clickLogout - 12, T.clickLogout - 4], [0, 1], {...clamp, easing: ease})}
+				/>
 
 			</AbsoluteFill>
+
+			<Sequence from={T.login} layout="absolute-fill">
+				<LoginPage />
+			</Sequence>
 
 			{(() => {
 				const c = cursorAt(frame, cam);
