@@ -2,7 +2,7 @@ import React from 'react';
 import {Sequence, staticFile} from 'remotion';
 import {Audio} from '@remotion/media';
 import {LOGO_DURATION, TOOLS_DURATION} from './brand';
-import {T} from './scenes/AppTour';
+import {T, revealAt} from './scenes/AppTour';
 import {NAV} from './app/AppShell';
 import {MAP_T} from './app/FleetMap';
 
@@ -14,9 +14,7 @@ type Cue = {file: string; at: number; volume: number; label: string};
 const TOUR = TOOLS_DURATION + LOGO_DURATION; // where scene 3 starts
 const MAP = TOUR + T.map; // where the Hartă flotă page starts
 
-// Same accelerating sidebar reveal as AppTour.
-const NAV_COUNT = NAV.length + 1;
-const revealAt = (i: number) => T.sweep + T.sweepLen * (1 - Math.pow(1 - i / (NAV_COUNT - 1), 1.7));
+const NAV_COUNT = NAV.length + 1; // + SISTEM
 
 const range = (n: number) => Array.from({length: n}, (_, i) => i);
 
