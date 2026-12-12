@@ -211,7 +211,7 @@ export const FleetMapPage: React.FC = () => {
 					height: VH,
 					borderRadius: 14,
 					overflow: 'hidden',
-					background: '#AFCFDF',
+					background: '#AAB7EA',
 					border: `1px solid ${C.border}`,
 				}}
 			>
@@ -225,14 +225,78 @@ export const FleetMapPage: React.FC = () => {
 						<path
 							key={c.name}
 							d={c.d}
-							fill="#F5F3EC"
-							stroke="#B4BDB6"
+							fill="#F1F2EA"
+							stroke="#C6C1D3"
 							strokeWidth={1.2}
 							vectorEffect="non-scaling-stroke"
 							strokeLinejoin="round"
 						/>
 					))}
 				</svg>
+
+				{/* country and city labels, like the app's plain map */}
+				{COUNTRY_LABELS.map((l) => {
+					const [x, y] = toScreen(l.lon, l.lat);
+					return (
+						<div
+							key={l.name}
+							style={{
+								position: 'absolute',
+								left: x - 100,
+								top: y - 12,
+								width: 200,
+								textAlign: 'center',
+								fontSize: 19,
+								fontWeight: 700,
+								color: '#2B2F3A',
+								textShadow: '0 0 4px #F1F2EA, 0 0 4px #F1F2EA',
+							}}
+						>
+							{l.name}
+						</div>
+					);
+				})}
+				{CITY_LABELS.map((l) => {
+					const [x, y] = toScreen(l.lon, l.lat);
+					return (
+						<div
+							key={l.name}
+							style={{
+								position: 'absolute',
+								left: x - 3,
+								top: y - 3,
+								display: 'flex',
+								alignItems: 'center',
+								gap: 5,
+								fontSize: 12.5,
+								fontWeight: 600,
+								color: '#3D4250',
+								whiteSpace: 'nowrap',
+								textShadow: '0 0 3px #F1F2EA, 0 0 3px #F1F2EA',
+							}}
+						>
+							<div style={{width: 6, height: 6, borderRadius: 3, background: '#3D4250', flexShrink: 0}} />
+							<span style={{marginTop: -1}}>{l.name}</span>
+						</div>
+					);
+				})}
+				{['Marea Nordului', 'Marea Baltică', 'Marea Mediterană', 'Marea Adriatică'].map((n, i) => {
+					const pos = [
+						[3.2, 55.6],
+						[17.5, 55.6],
+						[4.5, 41.6],
+						[15.2, 43.2],
+					][i];
+					const [x, y] = toScreen(pos[0], pos[1]);
+					return (
+						<div
+							key={n}
+							style={{position: 'absolute', left: x - 80, top: y - 8, width: 160, textAlign: 'center', fontSize: 12, fontStyle: 'italic', letterSpacing: '0.12em', color: '#5E6BB0'}}
+						>
+							{n}
+						</div>
+					);
+				})}
 
 				{/* route */}
 				{routeOn ? (
@@ -271,7 +335,7 @@ export const FleetMapPage: React.FC = () => {
 							const [x, y] = toScreen(t.lon, t.lat);
 							const p = pop(MAP_T.trailers + 4 + i * 2);
 							return (
-								<Marker key={t.plate} x={x} y={y} p={p} label={t.plate} color="#64748B" opacity={markersFade}>
+								<Marker key={t.plate} x={x} y={y} p={p} label={t.plate} color="#8A93AE" opacity={markersFade}>
 									<Container size={17} />
 								</Marker>
 							);
@@ -283,7 +347,7 @@ export const FleetMapPage: React.FC = () => {
 					const [x, y] = toScreen(t.lon, t.lat);
 					const p = pop(MAP_T.trucks + i * 2);
 					return (
-						<Marker key={t.plate} x={x} y={y} p={p} label={t.plate} color={t.moving ? C.green : '#5B6478'} opacity={markersFade}>
+						<Marker key={t.plate} x={x} y={y} p={p} label={t.plate} color={t.moving ? '#3E9B4F' : t.plate === 'B 238 DMO' ? '#B8641C' : '#6E7896'} opacity={markersFade}>
 							<Truck size={17} />
 						</Marker>
 					);
@@ -328,6 +392,83 @@ export const FleetMapPage: React.FC = () => {
 					</>
 				) : null}
 
+				{/* station cluster with the cheapest price, as the app groups stations */}
+				{frame >= MAP_T.stations
+					? (() => {
+							const [x, y] = toScreen(25.0, 45.6);
+							const p = pop(MAP_T.stations + 12);
+							return (
+								<div style={{position: 'absolute', left: x - 24, top: y - 24, scale: String(p), opacity: markersFade}}>
+									<div
+										style={{
+											position: 'absolute',
+											left: -40,
+											top: -30,
+											background: '#C62828',
+											color: '#fff',
+											fontWeight: 800,
+											fontSize: 13,
+											borderRadius: 6,
+											padding: '2px 8px',
+											whiteSpace: 'nowrap',
+										}}
+									>
+										de la 1,415 € · 1z
+									</div>
+									<div
+										style={{
+											width: 48,
+											height: 48,
+											borderRadius: 24,
+											background: '#1F2A44',
+											color: '#fff',
+											border: '3px solid #fff',
+											fontWeight: 800,
+											fontSize: 15,
+											display: 'flex',
+											alignItems: 'center',
+											justifyContent: 'center',
+											boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+										}}
+									>
+										842
+									</div>
+								</div>
+							);
+						})()
+					: null}
+
+				{/* map controls */}
+				<div style={{position: 'absolute', right: 14, top: 14, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8}}>
+					<MapCtl>
+						<span>Trafic</span>
+						<span style={{opacity: 0.4}}>|</span>
+						<span>Incidente</span>
+					</MapCtl>
+					<MapCtl>
+						<span style={{background: '#1E2632', color: '#fff', borderRadius: 6, padding: '2px 8px'}}>Hartă</span>
+						<span>Satelit</span>
+					</MapCtl>
+				</div>
+				<div
+					style={{
+						position: 'absolute',
+						left: 14,
+						bottom: 14,
+						width: 34,
+						borderRadius: 8,
+						background: C.card,
+						boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+						textAlign: 'center',
+						fontSize: 20,
+						fontWeight: 600,
+						lineHeight: '32px',
+					}}
+				>
+					<div style={{borderBottom: `1px solid ${C.border}`}}>+</div>
+					<div>−</div>
+				</div>
+
 				<RoutePlanner frame={frame} />
 			</div>
 
@@ -357,12 +498,13 @@ const Marker: React.FC<{x: number; y: number; p: number; label: string; color: s
 		>
 			<span
 				style={{
-					background: '#1E2632',
-					color: '#fff',
+					background: '#FFFFFF',
+					color: '#1E2632',
+					border: '1.5px solid #1E2632',
 					fontSize: 12,
 					fontWeight: 800,
 					borderRadius: 5,
-					padding: '2px 6px',
+					padding: '1px 6px',
 					whiteSpace: 'nowrap',
 				}}
 			>
@@ -699,3 +841,78 @@ export const mapPointAt = (frame: number, lon: number, lat: number): [number, nu
 	const [mx, my] = project(lon, lat);
 	return [VX + (mx - view.x) * s, VY + (my - view.y) * s];
 };
+
+const MapCtl: React.FC<{children: React.ReactNode}> = ({children}) => (
+	<div
+		style={{
+			background: C.card,
+			borderRadius: 9,
+			padding: '5px 10px',
+			display: 'flex',
+			gap: 8,
+			alignItems: 'center',
+			fontSize: 13,
+			fontWeight: 600,
+			boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+		}}
+	>
+		{children}
+	</div>
+);
+
+const COUNTRY_LABELS = [
+	{name: 'Franța', lon: 2.6, lat: 46.8},
+	{name: 'Germania', lon: 10.3, lat: 51.2},
+	{name: 'Polonia', lon: 19.4, lat: 52.3},
+	{name: 'Italia', lon: 12.4, lat: 42.9},
+	{name: 'Spania', lon: -2.5, lat: 41.2},
+	{name: 'Belgia', lon: 4.7, lat: 50.45},
+	{name: 'Țările de Jos', lon: 5.7, lat: 52.6},
+	{name: 'Danemarca', lon: 9.4, lat: 56.1},
+	{name: 'Elveția', lon: 8.1, lat: 46.75},
+	{name: 'Austria', lon: 14.6, lat: 47.5},
+	{name: 'Cehia', lon: 15.5, lat: 49.75},
+	{name: 'Slovacia', lon: 19.6, lat: 48.75},
+	{name: 'Ungaria', lon: 19.4, lat: 46.9},
+	{name: 'România', lon: 24.8, lat: 46.3},
+	{name: 'Marea Britanie', lon: -1.6, lat: 53.3},
+	{name: 'Irlanda', lon: -7.9, lat: 53.2},
+	{name: 'Serbia', lon: 20.8, lat: 44.0},
+	{name: 'Bulgaria', lon: 25.2, lat: 42.8},
+	{name: 'Lituania', lon: 23.9, lat: 55.4},
+	{name: 'Belarus', lon: 27.8, lat: 53.6},
+	{name: 'Croația', lon: 15.9, lat: 45.3},
+	{name: 'Slovenia', lon: 14.8, lat: 46.1},
+];
+
+const CITY_LABELS = [
+	{name: 'Paris', lon: 2.35, lat: 48.86},
+	{name: 'Berlin', lon: 13.4, lat: 52.52},
+	{name: 'Varșovia', lon: 21.0, lat: 52.23},
+	{name: 'Praga', lon: 14.42, lat: 50.08},
+	{name: 'Viena', lon: 16.37, lat: 48.21},
+	{name: 'Budapesta', lon: 19.04, lat: 47.5},
+	{name: 'București', lon: 26.1, lat: 44.43},
+	{name: 'München', lon: 11.58, lat: 48.14},
+	{name: 'Milano', lon: 9.19, lat: 45.46},
+	{name: 'Lyon', lon: 4.84, lat: 45.76},
+	{name: 'Bruxelles', lon: 4.35, lat: 50.85},
+	{name: 'Amsterdam', lon: 4.9, lat: 52.37},
+	{name: 'Hamburg', lon: 10.0, lat: 53.55},
+	{name: 'Frankfurt pe Main', lon: 8.68, lat: 50.11},
+	{name: 'Londra', lon: -0.13, lat: 51.5},
+	{name: 'Copenhaga', lon: 12.57, lat: 55.68},
+	{name: 'Zürich', lon: 8.54, lat: 47.38},
+	{name: 'Barcelona', lon: 2.17, lat: 41.39},
+	{name: 'Roma', lon: 12.5, lat: 41.9},
+	{name: 'Cluj-Napoca', lon: 23.6, lat: 46.77},
+	{name: 'Reims', lon: 4.03, lat: 49.26},
+	{name: 'Arnhem', lon: 5.9, lat: 51.98},
+	{name: 'Lille', lon: 3.06, lat: 50.63},
+	{name: 'Anvers', lon: 4.4, lat: 51.22},
+	{name: 'Köln', lon: 6.96, lat: 50.94},
+	{name: 'Dresda', lon: 13.74, lat: 51.05},
+	{name: 'Stuttgart', lon: 9.18, lat: 48.78},
+	{name: 'Nürnberg', lon: 11.08, lat: 49.45},
+	{name: 'Eindhoven', lon: 5.47, lat: 51.44},
+];
