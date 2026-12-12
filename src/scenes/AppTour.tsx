@@ -102,8 +102,8 @@ const CAMERA: Key[] = [
 	[T.flota + 14, ...ID],
 	[T.flota + 30, 760, 400, 1.35],
 	[T.flota + 76, 760, 640, 1.35],
-	[T.flota + 104, 1400, 400, 1.4],
-	[T.flota + 146, 1400, 400, 1.4],
+	[T.flota + 104, 1230, 400, 1.4],
+	[T.flota + 146, 1230, 400, 1.4],
 	[T.clickMaint - 10, ...ID],
 	// Flotă › Mentenanță: down the plates, then the upcoming maintenance
 	[T.maint + 14, ...ID],

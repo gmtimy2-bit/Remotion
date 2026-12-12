@@ -88,7 +88,8 @@ export const ToolsMerge: React.FC = () => {
 							key={k}
 							style={{
 								position: 'absolute',
-								left: TILE / 2 + (random(`tx-${i}-${k}`) - 0.5) * 150 - 30,
+								left: TILE / 2 + ((k % 4) - 1.5) * 46 + (random(`tx-${i}-${k}`) - 0.5) * 14 - 30,
+								zIndex: 3,
 								top: -34 - age * 3,
 								width: 60,
 								textAlign: 'center',
@@ -117,7 +118,6 @@ export const ToolsMerge: React.FC = () => {
 							opacity: fade,
 						}}
 					>
-						{toasts}
 						<div
 							style={{
 								width: TILE,
@@ -171,6 +171,7 @@ export const ToolsMerge: React.FC = () => {
 						>
 							{t.name}
 						</div>
+						{toasts}
 					</div>
 				);
 			})}

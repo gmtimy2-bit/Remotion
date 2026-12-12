@@ -58,7 +58,7 @@ const TRUCKS: {plate: string; lon: number; lat: number; moving: boolean}[] = [
 	{plate: 'B 101 DMO', lon: -0.6, lat: 47.3, moving: true},
 	{plate: 'B 118 DMO', lon: 2.4, lat: 48.9, moving: false},
 	{plate: 'B 124 DMO', lon: 4.4, lat: 50.8, moving: false},
-	{plate: 'B 137 DMO', lon: 5.9, lat: 52.0, moving: true},
+	{plate: 'B 137 DMO', lon: 5.1, lat: 52.05, moving: true},
 	{plate: 'B 142 DMO', lon: 6.9, lat: 50.9, moving: false},
 	{plate: 'B 156 DMO', lon: 10.0, lat: 53.5, moving: false},
 	{plate: 'B 163 DMO', lon: 13.4, lat: 52.5, moving: true},
@@ -72,7 +72,7 @@ const TRUCKS: {plate: string; lon: number; lat: number; moving: boolean}[] = [
 ];
 const TRAILERS: {plate: string; lon: number; lat: number}[] = [
 	{plate: 'B 51 RDM', lon: 3.1, lat: 50.6},
-	{plate: 'B 63 RDM', lon: 6.1, lat: 51.4},
+	{plate: 'B 63 RDM', lon: 6.35, lat: 51.15},
 	{plate: 'B 72 RDM', lon: 8.4, lat: 49.0},
 	{plate: 'B 80 RDM', lon: 1.4, lat: 43.6},
 	{plate: 'B 84 RDM', lon: 12.5, lat: 51.3},
