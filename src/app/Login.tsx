@@ -1,5 +1,5 @@
 import React from 'react';
-import {interpolate, useCurrentFrame} from 'remotion';
+import {Easing, interpolate, useCurrentFrame} from 'remotion';
 import {ArrowRight, Globe, Lock, LogOut, Mail, Settings, User} from 'lucide-react';
 import {C, fontFamily} from '../brand';
 import {LogoLockup} from '../components/Logo';
@@ -71,13 +71,32 @@ export const UserMenu: React.FC<{open: number; hover: number}> = ({open, hover})
 	);
 };
 
-export const LOGIN_T = {panel: 0, text: 10, form: 16};
+export const LOGIN_T = {
+	panel: 0,
+	text: 10,
+	form: 16,
+	press: 56, // the cursor clicks Autentificare
+	morph: 60, // the button turns into the body of a lock
+	shackle: 82, // an open shackle draws on above it
+	snap: 108, // the shackle drops: locked
+	tagline: 124,
+	logo: 140,
+	end: 196,
+};
+
+// Login button, laid out at fixed coordinates so it can morph into the lock.
+export const LOGIN_BTN = {x: 1130, y: 656, w: 520, h: 60};
+const FORM_TOP = 290;
+// The lock, centred on screen.
+const LOCK = {cx: 960, body: {x: 850, y: 470, w: 220, h: 180}, legGap: 136, raise: 58};
 
 export const LoginPage: React.FC = () => {
 	const frame = useCurrentFrame();
 	const p = (start: number, dur = 18) => interpolate(frame, [start, start + dur], [0, 1], {...clamp, easing: easeInOut});
 	const panel = p(LOGIN_T.panel, 20);
 	const rise = (start: number): React.CSSProperties => ({opacity: p(start), translate: `0px ${(1 - p(start)) * 26}px`});
+	const morph = p(LOGIN_T.morph, 24);
+	const veil = p(LOGIN_T.morph - 2, 22);
 	return (
 		<div style={{position: 'absolute', inset: 0, background: C.bg, fontFamily, color: C.text, opacity: p(0, 10)}}>
 			<div
@@ -128,31 +147,129 @@ export const LoginPage: React.FC = () => {
 				</div>
 			</div>
 
-			<div style={{position: 'absolute', left: 860, right: 0, top: 0, bottom: 0, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-				<div style={{width: 520, ...rise(LOGIN_T.form)}}>
-					<div style={{fontSize: 40, fontWeight: 800, letterSpacing: '-0.01em'}}>Bine ai revenit</div>
-					<div style={{fontSize: 19, color: C.muted, marginTop: 6}}>Conectează-te la contul tău</div>
-					<Field label="Email" placeholder="nume@firma.ro" Icon={Mail} style={rise(LOGIN_T.form + 4)} />
-					<Field label="Parolă" placeholder="Introdu parola" Icon={Lock} style={rise(LOGIN_T.form + 8)} />
-					<div style={{...rise(LOGIN_T.form + 10), textAlign: 'right', marginTop: 12, color: C.tealActive, fontWeight: 600, fontSize: 16}}>Ai uitat parola?</div>
-					<div
-						style={{
-							...rise(LOGIN_T.form + 12),
-							marginTop: 24,
-							height: 60,
-							borderRadius: 14,
-							background: C.teal,
-							color: '#fff',
-							fontWeight: 800,
-							fontSize: 20,
-							display: 'flex',
-							alignItems: 'center',
-							justifyContent: 'center',
-						}}
-					>
-						Conectare
-					</div>
+			<div style={{position: 'absolute', left: LOGIN_BTN.x, top: FORM_TOP, width: LOGIN_BTN.w, ...rise(LOGIN_T.form)}}>
+				<div style={{fontSize: 40, fontWeight: 800, letterSpacing: '-0.01em', lineHeight: '48px'}}>Bine ai revenit</div>
+				<div style={{fontSize: 19, color: C.muted, marginTop: 6, lineHeight: '26px'}}>Conectează-te la contul tău</div>
+				<Field label="Email" placeholder="nume@firma.ro" Icon={Mail} style={rise(LOGIN_T.form + 4)} />
+				<Field label="Parolă" placeholder="Introdu parola" Icon={Lock} style={rise(LOGIN_T.form + 8)} />
+				<div style={{...rise(LOGIN_T.form + 10), textAlign: 'right', marginTop: 12, lineHeight: '22px', color: C.tealActive, fontWeight: 600, fontSize: 16}}>
+					Ai uitat parola?
 				</div>
+			</div>
+
+			{/* everything but the button fades under the brand teal */}
+			<div style={{position: 'absolute', inset: 0, background: `radial-gradient(circle at 50% 45%, ${C.tealActive}, ${C.teal} 65%)`, opacity: veil}} />
+
+			<LockMorph morph={morph} enter={p(LOGIN_T.form + 12)} />
+			<Outro />
+		</div>
+	);
+};
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/** The Autentificare button becomes the body of a lock, an open shackle draws on, then snaps shut. */
+const LockMorph: React.FC<{morph: number; enter: number}> = ({morph, enter}) => {
+	const frame = useCurrentFrame();
+	const B = LOGIN_BTN;
+	const L = LOCK.body;
+	const press = interpolate(frame, [LOGIN_T.press - 3, LOGIN_T.press, LOGIN_T.press + 5], [0, 1, 0], clamp);
+	const x = lerp(B.x, L.x, morph);
+	const y = lerp(B.y, L.y, morph);
+	const w = lerp(B.w, L.w, morph);
+	const h = lerp(B.h, L.h, morph);
+	const label = interpolate(frame, [LOGIN_T.morph - 2, LOGIN_T.morph + 6], [1, 0], {...clamp, easing: easeInOut});
+	const amber = interpolate(morph, [0.4, 1], [0, 1], clamp);
+
+	// shackle: draws on raised (unlocked), then drops in with a small settle
+	const draw = interpolate(frame, [LOGIN_T.shackle, LOGIN_T.shackle + 18], [0, 1], {...clamp, easing: easeInOut});
+	const drop = interpolate(frame, [LOGIN_T.snap - 10, LOGIN_T.snap], [0, 1], {...clamp, easing: Easing.in(Easing.cubic)});
+	const settle = interpolate(frame, [LOGIN_T.snap, LOGIN_T.snap + 4, LOGIN_T.snap + 10], [0, 1, 0], {...clamp, easing: easeInOut});
+	const lift = LOCK.raise * (1 - drop) - 6 * settle;
+	const bump = interpolate(frame, [LOGIN_T.snap, LOGIN_T.snap + 5, LOGIN_T.snap + 14], [0, 1, 0], {...clamp, easing: easeInOut});
+	const ring = interpolate(frame, [LOGIN_T.snap, LOGIN_T.snap + 22], [0, 1], {...clamp, easing: Easing.out(Easing.cubic)});
+	const locked = frame >= LOGIN_T.snap;
+
+	const half = LOCK.legGap / 2;
+	const legTop = L.y - 46;
+	const r = half;
+	// left leg stays put; when open, the right leg ends above the body
+	const shackle = `M ${LOCK.cx - half} ${L.y + 30} L ${LOCK.cx - half} ${legTop} A ${r} ${r} 0 0 1 ${LOCK.cx + half} ${legTop} L ${LOCK.cx + half} ${L.y + 30}`;
+
+	return (
+		<>
+			{morph > 0 ? (
+				<svg width={1920} height={1080} style={{position: 'absolute', inset: 0, overflow: 'visible'}}>
+					{locked ? <circle cx={LOCK.cx} cy={L.y + L.h / 2} r={140 + 220 * ring} fill="none" stroke={C.amber} strokeWidth={6 * (1 - ring)} opacity={1 - ring} /> : null}
+					<path
+						d={shackle}
+						fill="none"
+						stroke="#E8EEF0"
+						strokeWidth={30}
+						strokeLinecap="round"
+						pathLength={1}
+						strokeDasharray="1 1"
+						strokeDashoffset={1 - draw}
+						transform={`translate(0 ${-lift})`}
+					/>
+				</svg>
+			) : null}
+			<div
+				style={{
+					position: 'absolute',
+					left: x,
+					top: y,
+					width: w,
+					height: h,
+					borderRadius: lerp(14, 34, morph),
+					background: `color-mix(in srgb, ${C.amber} ${amber * 100}%, ${C.teal})`,
+					boxShadow: morph > 0 ? `0 ${24 * morph}px ${60 * morph}px rgba(0,0,0,${0.35 * morph})` : undefined,
+					scale: String(1 - 0.03 * press + 0.06 * bump),
+					opacity: enter,
+					translate: `0px ${(1 - enter) * 26}px`,
+					display: 'flex',
+					alignItems: 'center',
+					justifyContent: 'center',
+					color: '#fff',
+					fontFamily,
+					fontWeight: 800,
+					fontSize: 20,
+				}}
+			>
+				<span style={{opacity: label}}>Autentificare</span>
+				{/* keyhole */}
+				<svg
+					width={44}
+					height={70}
+					viewBox="0 0 44 70"
+					style={{position: 'absolute', left: '50%', top: '50%', translate: '-50% -42%', opacity: interpolate(morph, [0.7, 1], [0, 1], clamp)}}
+				>
+					<circle cx={22} cy={20} r={17} fill={C.teal} />
+					<path d={locked ? 'M14 28 L30 28 L27 64 L17 64 Z' : 'M14 28 L30 28 L27 56 L17 56 Z'} fill={C.teal} />
+				</svg>
+			</div>
+		</>
+	);
+};
+
+/** After the lock clicks shut: the promise, then the logo. */
+const Outro: React.FC = () => {
+	const frame = useCurrentFrame();
+	const p = (start: number, dur = 18) => interpolate(frame, [start, start + dur], [0, 1], {...clamp, easing: easeInOut});
+	const rise = (start: number): React.CSSProperties => ({opacity: p(start), translate: `0px ${(1 - p(start)) * 24}px`});
+	if (frame < LOGIN_T.tagline - 2) return null;
+	return (
+		<div style={{position: 'absolute', left: 0, right: 0, top: 700, textAlign: 'center', color: '#fff', fontFamily}}>
+			<div style={{...rise(LOGIN_T.tagline), fontSize: 66, fontWeight: 800, letterSpacing: '-0.02em'}}>
+				<span style={{color: C.amber}}>100%</span> confidențial
+			</div>
+			<div style={{...rise(LOGIN_T.tagline + 8), fontSize: 26, opacity: 0.8 * p(LOGIN_T.tagline + 8), marginTop: 10}}>
+				Datele firmei tale rămân doar ale tale.
+			</div>
+			<div style={{...rise(LOGIN_T.logo), marginTop: 70, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 28}}>
+				<LogoLockup size={52} />
+				<div style={{width: 2, height: 40, background: 'rgba(255,255,255,0.25)'}} />
+				<div style={{fontSize: 26, fontWeight: 700, color: C.amber}}>dispatchmaster.uk</div>
 			</div>
 		</div>
 	);

@@ -13,7 +13,7 @@ import {Cursor} from '../components/Cursor';
 import {SIDEBAR_W} from '../brand';
 import {IncasariCamionPage} from '../app/IncasariCamion';
 import {FlotaDocsPage} from '../app/FlotaDocs';
-import {LoginPage, MENU_ITEMS, UserMenu, menuItemPt} from '../app/Login';
+import {LOGIN_BTN, LOGIN_T, LoginPage, MENU_ITEMS, UserMenu, menuItemPt} from '../app/Login';
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 const ease = Easing.bezier(0.45, 0, 0.2, 1);
@@ -47,7 +47,7 @@ export const T = {
 	clickUser: 1832, // user card at the bottom of the sidebar
 	clickLogout: 1858,
 	login: 1864,
-	end: 1980,
+	end: 1864 + 196, // LOGIN_T.end
 };
 
 const NAV_COUNT = NAV.length + 1; // + SISTEM
@@ -128,7 +128,8 @@ const CAMERA: Key[] = [
 	[T.dash + 190, ...ID],
 	// log out: closer on the user card and its menu
 	[T.clickUser - 6, ...MENU_FOCUS],
-	[T.login, ...MENU_FOCUS],
+	[T.login + 12, ...MENU_FOCUS],
+	[T.login + 13, ...ID],
 ];
 
 const cameraAt = (frame: number) => {
@@ -186,6 +187,7 @@ const CURSOR_RUNS: {keys: {t: number; at: Pt; click?: boolean}[]; out: number}[]
 		],
 		out: T.clickLogout + 8,
 	},
+	{keys: [{t: T.login + LOGIN_T.press - 26, at: fixed(1560, 900)}, {t: T.login + LOGIN_T.press, at: fixed(LOGIN_BTN.x + LOGIN_BTN.w / 2 + 40, LOGIN_BTN.y + 34), click: true}], out: T.login + LOGIN_T.press + 6},
 ];
 
 const cursorAt = (frame: number, cam: {fx: number; fy: number; s: number}) => {
