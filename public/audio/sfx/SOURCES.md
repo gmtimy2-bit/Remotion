@@ -11,3 +11,5 @@ All from Pixabay, under the Pixabay Content License (free for commercial use, no
 | click.mp3 | UI Mouse Click | https://pixabay.com/sound-effects/film-special-effects-ui-mouse-click-366460/ |
 | pop.mp3 | UI Pop sound | https://pixabay.com/sound-effects/film-special-effects-ui-pop-sound-316482/ |
 | ding-1D.mp3 | Ding Sound | https://pixabay.com/sound-effects/film-special-effects-ding-sound-246413/ |
+| page-swoosh.mp3 | Swoosh 026 | https://pixabay.com/sound-effects/swoosh-026-454861/ |
+| route-sparkle.mp3 | Whoosh Magic Sparkle | https://pixabay.com/sound-effects/film-special-effects-whoosh-magic-sparkle-641747/ |
