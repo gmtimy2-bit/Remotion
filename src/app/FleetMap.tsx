@@ -50,6 +50,8 @@ export const MAP_T = {
 	trailers: 70,
 	stations: 135,
 	route: 200,
+	clickA: 246, // cursor clicks point A on the map, after the zoom to the region
+	clickB: 260, // cursor clicks point B on the map
 };
 
 const TRUCKS: {plate: string; lon: number; lat: number; moving: boolean}[] = [
@@ -107,7 +109,7 @@ const STATIONS: {brand: Brand; lon: number; lat: number}[] = [
 ];
 
 // Planned route A → B (Arnhem area → Reims area), with stations on it.
-const ROUTE: [number, number][] = [
+export const ROUTE: [number, number][] = [
 	[5.95, 51.98],
 	[5.55, 51.75],
 	[5.1, 51.62],
@@ -158,7 +160,7 @@ export const FleetMapPage: React.FC = () => {
 	const tab: 'trucks' | 'trailers' | 'stations' =
 		frame >= MAP_T.stations ? 'stations' : frame >= MAP_T.trailers ? 'trailers' : 'trucks';
 	const routeOn = frame >= MAP_T.route;
-	const routeDraw = interpolate(frame, [MAP_T.route + 30, MAP_T.route + 62], [0, 1], {...clamp, easing: Easing.inOut(Easing.cubic)});
+	const routeDraw = interpolate(frame, [MAP_T.clickB + 4, MAP_T.clickB + 36], [0, 1], {...clamp, easing: Easing.inOut(Easing.cubic)});
 	const routePts = ROUTE.map(([lon, lat]) => toScreen(lon, lat));
 	const markersFade = interpolate(frame, [MAP_T.route + 10, MAP_T.route + 30], [1, 0.25], clamp);
 
@@ -292,7 +294,7 @@ export const FleetMapPage: React.FC = () => {
 					<>
 						{ROUTE_PRICES.map((rp, i) => {
 							const [x, y] = routePts[rp.at];
-							const p = pop(MAP_T.route + 58 + i * 4);
+							const p = pop(MAP_T.clickB + 32 + i * 4);
 							return (
 								<div key={i} style={{position: 'absolute', left: x - 18, top: y - 18, scale: String(p)}}>
 									<BrandDot brand={rp.brand} size={36} />
@@ -315,11 +317,11 @@ export const FleetMapPage: React.FC = () => {
 								</div>
 							);
 						})}
-						<Pin x={routePts[0][0]} y={routePts[0][1]} p={pop(MAP_T.route + 22)} color={C.green} letter="A" />
+						<Pin x={routePts[0][0]} y={routePts[0][1]} p={pop(MAP_T.clickA)} color={C.green} letter="A" />
 						<Pin
 							x={routePts[routePts.length - 1][0]}
 							y={routePts[routePts.length - 1][1]}
-							p={pop(MAP_T.route + 28)}
+							p={pop(MAP_T.clickB)}
 							color={C.red}
 							letter="B"
 						/>
@@ -423,11 +425,10 @@ export const BrandDot: React.FC<{brand: Brand; size: number}> = ({brand, size}) 
 };
 
 const RoutePlanner: React.FC<{frame: number}> = ({frame}) => {
-	const t = MAP_T.route;
 	const typed = (text: string, start: number) => text.slice(0, Math.max(0, Math.floor((frame - start) * 1.6)));
 	const a = 'Parcare Demo, Arnhem';
 	const b = 'Depozit Demo, Reims';
-	const stats = interpolate(frame, [t + 60, t + 70], [0, 1], clamp);
+	const stats = interpolate(frame, [MAP_T.clickB + 36, MAP_T.clickB + 46], [0, 1], clamp);
 	return (
 		<div
 			style={{
@@ -446,8 +447,8 @@ const RoutePlanner: React.FC<{frame: number}> = ({frame}) => {
 				<Route size={17} /> Planifică traseul <div style={{flex: 1}} /> <ArrowUpDown size={16} color={C.muted} />
 			</div>
 			{[
-				{l: 'A', c: C.green, v: frame >= t ? typed(a, t + 2) : ''},
-				{l: 'B', c: C.red, v: frame >= t ? typed(b, t + 16) : ''},
+				{l: 'A', c: C.green, v: frame >= MAP_T.clickA ? typed(a, MAP_T.clickA + 2) : ''},
+				{l: 'B', c: C.red, v: frame >= MAP_T.clickB ? typed(b, MAP_T.clickB + 2) : ''},
 			].map((f) => (
 				<div key={f.l} style={{display: 'flex', alignItems: 'center', gap: 8, marginTop: 10}}>
 					<div
@@ -689,3 +690,12 @@ const Select: React.FC<{icon: React.ReactNode; children: React.ReactNode}> = ({i
 	</div>
 );
 
+
+// Where a lon/lat point sits inside the content area at a given page frame
+// (used by the cursor in AppTour).
+export const mapPointAt = (frame: number, lon: number, lat: number): [number, number] => {
+	const view = viewAt(frame);
+	const s = VW / view.w;
+	const [mx, my] = project(lon, lat);
+	return [VX + (mx - view.x) * s, VY + (my - view.y) * s];
+};

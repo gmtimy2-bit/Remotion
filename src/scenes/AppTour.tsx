@@ -5,7 +5,9 @@ import {LogoLockup} from '../components/Logo';
 import {AppShell, NAV, NAV_INDEX, navY} from '../app/AppShell';
 import {HomePage, OperatiuniPage} from '../app/pages';
 import {StatusTablePage} from '../app/StatusTable';
-import {FleetMapPage} from '../app/FleetMap';
+import {FleetMapPage, MAP_T, ROUTE, mapPointAt} from '../app/FleetMap';
+import {Cursor} from '../components/Cursor';
+import {SIDEBAR_W} from '../brand';
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 const ease = Easing.bezier(0.45, 0, 0.2, 1);
@@ -62,6 +64,59 @@ const cameraAt = (frame: number) => {
 	const t = CAMERA.map((k) => k[0]);
 	const v = (i: 1 | 2 | 3) => interpolate(frame, t, CAMERA.map((k) => k[i]), {...clamp, easing: ease});
 	return {fx: v(1), fy: v(2), s: v(3)};
+};
+
+// ---- Cursor: only where something gets clicked --------------------------
+// A target is a point in app coordinates (before the camera), possibly moving.
+type Pt = (frame: number) => [number, number];
+const navPt = (i: number): Pt => () => [118, navY(i)];
+const fixed = (x: number, y: number): Pt => () => [x, y];
+const mapPt = (lon: number, lat: number): Pt => (f) => {
+	const [x, y] = mapPointAt(f - T.map, lon, lat);
+	return [SIDEBAR_W + x, TOPBAR_H + y];
+};
+const A = ROUTE[0];
+const B = ROUTE[ROUTE.length - 1];
+
+// Each run: the cursor fades in, glides between targets and clicks on arrival.
+const CURSOR_RUNS: {keys: {t: number; at: Pt; click?: boolean}[]; out: number}[] = [
+	{keys: [{t: T.clickStatus - 34, at: fixed(620, 620)}, {t: T.clickStatus, at: navPt(NAV_INDEX.status), click: true}], out: T.clickStatus + 22},
+	{keys: [{t: T.clickOps - 30, at: fixed(900, 760)}, {t: T.clickOps, at: navPt(NAV_INDEX.operatiuni), click: true}], out: T.clickOps + 22},
+	{keys: [{t: T.clickMap - 28, at: fixed(760, 700)}, {t: T.clickMap, at: navPt(NAV_INDEX.harta), click: true}], out: T.clickMap + 22},
+	{
+		keys: [
+			{t: T.map + MAP_T.clickA - 26, at: fixed(1200, 820)},
+			{t: T.map + MAP_T.clickA, at: mapPt(A[0], A[1]), click: true},
+			{t: T.map + MAP_T.clickB, at: mapPt(B[0], B[1]), click: true},
+		],
+		out: T.map + MAP_T.clickB + 24,
+	},
+];
+
+const cursorAt = (frame: number, cam: {fx: number; fy: number; s: number}) => {
+	const run = CURSOR_RUNS.find((r) => frame >= r.keys[0].t - 6 && frame <= r.out + 8);
+	if (!run) return null;
+	const k = run.keys;
+	let p: [number, number];
+	if (frame <= k[0].t) p = k[0].at(frame);
+	else if (frame >= k[k.length - 1].t) p = k[k.length - 1].at(frame);
+	else {
+		const i = k.findIndex((key, j) => frame >= key.t && frame < k[j + 1].t);
+		const e = interpolate(frame, [k[i].t, k[i + 1].t], [0, 1], {...clamp, easing: Easing.bezier(0.5, 0, 0.15, 1)});
+		const a = k[i].at(frame);
+		const b = k[i + 1].at(frame);
+		p = [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e];
+	}
+	const clicks = k.filter((key) => key.click).map((key) => key.t);
+	const press = Math.max(0, ...clicks.map((c) => interpolate(frame, [c - 3, c, c + 4], [0, 1, 0], clamp)));
+	const ripple = Math.max(0, ...clicks.map((c) => (frame >= c && frame <= c + 14 ? (frame - c) / 14 : 0)));
+	return {
+		x: (p[0] - cam.fx) * cam.s + 960,
+		y: (p[1] - cam.fy) * cam.s + 540,
+		opacity: Math.min(interpolate(frame, [k[0].t - 6, k[0].t], [0, 1], clamp), interpolate(frame, [run.out, run.out + 8], [1, 0], clamp)),
+		press,
+		ripple,
+	};
 };
 
 const PAGES = [
@@ -134,28 +189,12 @@ export const AppTour: React.FC = () => {
 					))}
 				</AppShell>
 
-				{/* click ripples on the sidebar */}
-				{CLICKS.map((c) => {
-					const t = interpolate(frame, [c.at - 2, c.at + 12], [0, 1], clamp);
-					if (t <= 0 || t >= 1) return null;
-					return (
-						<div
-							key={c.at}
-							style={{
-								position: 'absolute',
-								left: 150 - 30,
-								top: navY(c.nav) - 30,
-								width: 60,
-								height: 60,
-								borderRadius: 30,
-								border: `3px solid ${C.amber}`,
-								scale: String(0.4 + t * 1.4),
-								opacity: 1 - t,
-							}}
-						/>
-					);
-				})}
 			</AbsoluteFill>
+
+			{(() => {
+				const c = cursorAt(frame, cam);
+				return c ? <Cursor {...c} /> : null;
+			})()}
 
 			{frame < T.logoLand ? (
 				<div style={{position: 'absolute', left: logoLeft, top: logoTop, scale: String(logoScale), transformOrigin: '0 0'}}>
