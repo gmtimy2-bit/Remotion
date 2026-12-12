@@ -6,7 +6,7 @@ import {T, revealAt} from './scenes/AppTour';
 import {NAV} from './app/AppShell';
 import {MAP_T} from './app/FleetMap';
 
-// Sound effects, all synthesized for this video (public/audio/sfx/, no third-party license).
+// Sound effects from Pixabay (free for commercial use, no attribution needed); sources in public/audio/sfx/SOURCES.md.
 // Cue times are frames in the full video, derived from the scene timings so they
 // follow the picture when scenes are retimed. Volumes stay low under the voiceover.
 type Cue = {file: string; at: number; volume: number; label: string};
@@ -18,35 +18,47 @@ const NAV_COUNT = NAV.length + 1; // + SISTEM
 
 const range = (n: number) => Array.from({length: n}, (_, i) => i);
 
+// Which of the five dings (public/audio/sfx/ding-1A … 1E) plays in the opening.
+export const DING = 'ding-1D';
+
+// Opening: dings closer and closer together, a little louder each time, until the merge.
+const DING_TIMES = (() => {
+	const t: number[] = [];
+	let f = 20;
+	let gap = 16;
+	while (f < 146) {
+		t.push(Math.round(f));
+		f += gap;
+		gap = Math.max(4, gap * 0.8);
+	}
+	return t;
+})();
+
 export const SFX_CUES: Cue[] = [
 	// Scene 1: notifications pile up, then everything pulls into the centre
-	{label: 'Notificări', file: 'notifications-build', at: 18, volume: 0.22},
-	{label: 'Whoosh merge', file: 'whoosh-in', at: 148, volume: 0.35},
-	// Scene 2: logo pops
-	{label: 'Logo', file: 'logo-hit', at: TOOLS_DURATION, volume: 0.4},
+	...DING_TIMES.map((at, i) => ({label: 'Notificare', file: DING, at, volume: 0.25 + 0.25 * (i / (DING_TIMES.length - 1))})),
+	{label: 'Whoosh merge', file: 'whoosh-merge', at: 150, volume: 0.45},
+	// Scene 2: logo appears
+	{label: 'Logo', file: 'logo', at: TOOLS_DURATION, volume: 0.4},
 	// Scene 3: logo flies into the header, sidebar items land
-	{label: 'Logo în header', file: 'swoosh-soft', at: TOUR + 5, volume: 0.2},
-	...range(NAV_COUNT).map((i) => ({label: `Sidebar ${i}`, file: 'tick', at: TOUR + Math.round(revealAt(i)), volume: 0.12})),
-	// Clicks on the sidebar and the page that opens
-	...[T.clickStatus, T.clickOps, T.clickMap].flatMap((c) => [
-		{label: 'Click', file: 'click', at: TOUR + c, volume: 0.35},
-		{label: 'Pagină', file: 'page-swipe', at: TOUR + c + 4, volume: 0.15},
-	]),
-	// Fleet map: trucks, trailers and fuel stations pop in, then the route draws
-	...range(14).map((i) => ({label: 'Camion', file: 'pop', at: MAP + MAP_T.trucks + i * 2, volume: 0.1})),
-	...range(9).map((i) => ({label: 'Remorcă', file: 'pop', at: MAP + MAP_T.trailers + 4 + i * 2, volume: 0.1})),
-	...range(15).map((i) => ({label: 'Stație', file: 'pop', at: MAP + MAP_T.stations + 6 + Math.round(i * 1.5), volume: 0.09})),
-	{label: 'Pin A', file: 'pop', at: MAP + MAP_T.route + 22, volume: 0.25},
-	{label: 'Pin B', file: 'pop', at: MAP + MAP_T.route + 28, volume: 0.25},
-	{label: 'Traseu', file: 'swish-route', at: MAP + MAP_T.route + 28, volume: 0.2},
-	...range(5).map((i) => ({label: 'Preț', file: 'pop', at: MAP + MAP_T.route + 58 + i * 4, volume: 0.15})),
+	{label: 'Logo în header', file: 'swoosh-header', at: TOUR + 3, volume: 0.3},
+	...range(NAV_COUNT).map((i) => ({label: `Sidebar ${i}`, file: 'tick', at: TOUR + Math.round(revealAt(i)), volume: 0.22})),
+	// Clicks on the sidebar
+	...[T.clickStatus, T.clickOps, T.clickMap].map((c) => ({label: 'Click', file: 'click', at: TOUR + c - 1, volume: 0.7})),
+	// Fleet map: trucks, trailers and fuel stations pop in, then the route pins
+	...range(14).map((i) => ({label: 'Camion', file: 'pop', at: MAP + MAP_T.trucks + i * 2, volume: 0.16})),
+	...range(9).map((i) => ({label: 'Remorcă', file: 'pop', at: MAP + MAP_T.trailers + 4 + i * 2, volume: 0.16})),
+	...range(15).map((i) => ({label: 'Stație', file: 'pop', at: MAP + MAP_T.stations + 6 + Math.round(i * 1.5), volume: 0.14})),
+	{label: 'Pin A', file: 'pop', at: MAP + MAP_T.route + 22, volume: 0.3},
+	{label: 'Pin B', file: 'pop', at: MAP + MAP_T.route + 28, volume: 0.3},
+	...range(5).map((i) => ({label: 'Preț', file: 'pop', at: MAP + MAP_T.route + 58 + i * 4, volume: 0.2})),
 ];
 
 export const SoundEffects: React.FC = () => (
 	<>
 		{SFX_CUES.map((c, i) => (
 			<Sequence key={i} name={`SFX: ${c.label}`} from={c.at} durationInFrames={150} layout="none">
-				<Audio src={staticFile(`audio/sfx/${c.file}.wav`)} volume={c.volume} />
+				<Audio src={staticFile(`audio/sfx/${c.file}.mp3`)} volume={c.volume} />
 			</Sequence>
 		))}
 	</>
