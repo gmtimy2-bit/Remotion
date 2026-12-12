@@ -47,7 +47,7 @@ export const T = {
 	clickUser: 1832, // user card at the bottom of the sidebar
 	clickLogout: 1858,
 	login: 1864,
-	end: 1864 + 196, // LOGIN_T.end
+	end: 1864 + 290, // LOGIN_T.end
 };
 
 const NAV_COUNT = NAV.length + 1; // + SISTEM

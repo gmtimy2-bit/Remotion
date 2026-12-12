@@ -31,7 +31,7 @@ export const HEIGHT = 1080;
 // Timing, in frames at 30 fps, fitted to the voiceover (src/voiceover.ts).
 export const TOOLS_DURATION = 180; // 6 s
 export const LOGO_DURATION = 15; // 0.5 s
-export const TOUR_DURATION = 2060; // 68.7 s: home, sidebar, Status camioane, Operațiuni, Încasări pe camion, Hartă flotă, Flotă (Documente, Mentenanță), Performanță, Dashboard, logout, login → lock outro
+export const TOUR_DURATION = 2154; // 71.8 s: home, sidebar, Status camioane, Operațiuni, Încasări pe camion, Hartă flotă, Flotă (Documente, Mentenanță), Performanță, Dashboard, logout, login → lock outro
 export const VIDEO_DURATION = TOOLS_DURATION + LOGO_DURATION + TOUR_DURATION;
 
 // Logo geometry shared by scenes 2 and 3 so the logo can fly from the
