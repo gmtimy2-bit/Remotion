@@ -6,6 +6,7 @@ import {ToolsMerge} from './scenes/ToolsMerge';
 import {LogoPop} from './scenes/LogoPop';
 import {AppTour} from './scenes/AppTour';
 import {VO_FILE, VO_LINES} from './voiceover';
+import {SoundEffects} from './SoundEffects';
 
 // DispatchMaster launch video, following Timi's sketches.
 export const LaunchVideo: React.FC = () => {
@@ -28,6 +29,7 @@ export const LaunchVideo: React.FC = () => {
 					<Audio src={staticFile(VO_FILE)} trimBefore={Math.round(l.from * fps)} trimAfter={Math.round(l.to * fps)} />
 				</Sequence>
 			))}
+			<SoundEffects />
 		</>
 	);
 };
