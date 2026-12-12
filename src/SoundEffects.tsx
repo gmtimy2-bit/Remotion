@@ -18,7 +18,7 @@ const NAV_COUNT = NAV.length + 1; // + SISTEM
 
 const range = (n: number) => Array.from({length: n}, (_, i) => i);
 
-// Which of the five dings (public/audio/sfx/ding-1A … 1E) plays in the opening.
+// The ding Timi picked for the opening (option 1D).
 export const DING = 'ding-1D';
 
 // Opening: dings closer and closer together, a little louder each time, until the merge.
