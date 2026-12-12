@@ -28,7 +28,7 @@ export const T = {
 
 const NAV_COUNT = NAV.length + 1; // + SISTEM
 // Accelerating reveal: the gaps between items shrink going down.
-const revealAt = (i: number) => T.sweep + T.sweepLen * (1 - Math.pow(1 - i / (NAV_COUNT - 1), 1.7));
+export const revealAt = (i: number) => T.sweep + T.sweepLen * (1 - Math.pow(1 - i / (NAV_COUNT - 1), 1.7));
 
 const SIDEBAR_FX = 330; // camera focus x while riding the sidebar
 const ZOOM_SIDEBAR = 2.3;
