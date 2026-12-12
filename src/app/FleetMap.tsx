@@ -47,9 +47,9 @@ const VY = 76;
 // Timeline (frames inside this page)
 export const MAP_T = {
 	trucks: 8,
-	trailers: 90,
-	stations: 150,
-	route: 205,
+	trailers: 70,
+	stations: 135,
+	route: 200,
 };
 
 const TRUCKS: {plate: string; lon: number; lat: number; moving: boolean}[] = [

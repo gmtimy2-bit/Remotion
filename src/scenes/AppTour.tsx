@@ -17,13 +17,13 @@ const ease = Easing.bezier(0.45, 0, 0.2, 1);
 export const T = {
 	logoLand: 24,
 	sweep: 104, // first sidebar item appears
-	sweepLen: 64,
-	clickStatus: 196,
-	status: 200,
-	clickOps: 470,
-	ops: 474,
-	clickMap: 566,
-	map: 570,
+	sweepLen: 86,
+	clickStatus: 226,
+	status: 230,
+	clickOps: 500,
+	ops: 504,
+	clickMap: 596,
+	map: 600,
 };
 
 const NAV_COUNT = NAV.length + 1; // + SISTEM
@@ -53,8 +53,8 @@ const CAMERA: Key[] = [
 	[T.status + 160, 1450, 460, 1.45],
 	[T.status + 210, 1450, 560, 1.45],
 	[T.status + 240, ...ID],
-	[T.map + 215, ...ID],
-	[T.map + 250, 760, 560, 1.12],
+	[T.map + 200, ...ID],
+	[T.map + 235, 760, 560, 1.12],
 	[T.map + 330, 760, 560, 1.12],
 ];
 

@@ -3,7 +3,7 @@ import {AbsoluteFill, Easing, interpolate, interpolateColors, random, spring, us
 import {C, LOGO_BIG, fontFamily} from '../brand';
 import {ExcelMark, GoogleMapsMark, NttGpsMark, TracknamicMark, WebEyeMark} from '../components/ToolLogos';
 
-// Scene 1 (3.5 s): the tools a dispatcher juggles today float in a ring,
+// Scene 1 (6 s): the tools a dispatcher juggles today float in a ring,
 // their notifications pile up faster and faster, then they all pull into
 // one tile in the centre, which scene 2 turns into the DispatchMaster logo.
 const TOOLS = [
@@ -19,8 +19,8 @@ const CY = 540;
 const RX = 480;
 const RY = 300;
 const TILE = 160;
-const MERGE_START = 70;
-const MERGE_END = 94;
+const MERGE_START = 150;
+const MERGE_END = 174;
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 
@@ -28,7 +28,7 @@ const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 const countAt = (frame: number, start: number, rate: number, i: number) => {
 	const t = frame - 14 - i * 3;
 	if (t < 0) return 0;
-	return Math.floor(start * Math.pow(rate, t));
+	return Math.floor(start * Math.pow(rate, t * 0.42));
 };
 
 export const ToolsMerge: React.FC = () => {
@@ -78,9 +78,9 @@ export const ToolsMerge: React.FC = () => {
 
 				// "+N" toasts that pop out more and more often
 				const toasts = [];
-				for (let k = 0; k < 14; k++) {
+				for (let k = 0; k < 30; k++) {
 					// gaps between toasts shrink as k grows
-					const born = 20 + i * 3 + Math.round(48 * (1 - Math.pow(1 - k / 14, 2)) + random(`tb-${i}-${k}`) * 4);
+					const born = 20 + i * 3 + Math.round(122 * (1 - Math.pow(1 - k / 30, 2)) + random(`tb-${i}-${k}`) * 4);
 					const age = frame - born;
 					if (age < 0 || age > 20 || born > MERGE_START) continue;
 					toasts.push(
