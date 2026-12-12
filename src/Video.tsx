@@ -1,13 +1,12 @@
 import React from 'react';
 import {Series} from 'remotion';
-import {HOME_DURATION, LOGO_DURATION, TOOLS_DURATION} from './brand';
+import {LOGO_DURATION, TOOLS_DURATION, TOUR_DURATION} from './brand';
 import {ToolsMerge} from './scenes/ToolsMerge';
 import {LogoPop} from './scenes/LogoPop';
-import {HomeTour} from './scenes/HomeTour';
+import {AppTour} from './scenes/AppTour';
 
-// Intro of the DispatchMaster launch video, following Timi's sketch:
-// 1. tools merge into one app (3 s), 2. logo pop (0.5 s), 3. home page tour.
-export const Intro: React.FC = () => (
+// DispatchMaster launch video, following Timi's sketches.
+export const LaunchVideo: React.FC = () => (
 	<Series>
 		<Series.Sequence name="1. Aplicații separate" durationInFrames={TOOLS_DURATION}>
 			<ToolsMerge />
@@ -15,8 +14,8 @@ export const Intro: React.FC = () => (
 		<Series.Sequence name="2. Logo" durationInFrames={LOGO_DURATION}>
 			<LogoPop />
 		</Series.Sequence>
-		<Series.Sequence name="3. Pagina Acasă" durationInFrames={HOME_DURATION}>
-			<HomeTour />
+		<Series.Sequence name="3. Turul aplicației" durationInFrames={TOUR_DURATION}>
+			<AppTour />
 		</Series.Sequence>
 	</Series>
 );

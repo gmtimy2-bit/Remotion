@@ -28,11 +28,11 @@ export const FPS = 30;
 export const WIDTH = 1920;
 export const HEIGHT = 1080;
 
-// Intro timing, in frames at 30 fps.
-export const TOOLS_DURATION = 90; // 3 s
+// Timing, in frames at 30 fps. Placeholder lengths until the voiceover is recorded.
+export const TOOLS_DURATION = 105; // 3.5 s
 export const LOGO_DURATION = 15; // 0.5 s
-export const HOME_DURATION = 165; // 5.5 s
-export const INTRO_DURATION = TOOLS_DURATION + LOGO_DURATION + HOME_DURATION;
+export const TOUR_DURATION = 900; // 30 s: home, sidebar, Status camioane, Operațiuni, Hartă flotă
+export const VIDEO_DURATION = TOOLS_DURATION + LOGO_DURATION + TOUR_DURATION;
 
 // Logo geometry shared by scenes 2 and 3 so the logo can fly from the
 // centre of the screen into the app header without a jump.

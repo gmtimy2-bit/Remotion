@@ -46,6 +46,17 @@ export const NAV: NavItem[] = [
 	{label: 'Financiar', Icon: Landmark},
 ];
 
+// Vertical centre of a sidebar row, in screen pixels (matches the layout below).
+export const navY = (i: number) => {
+	const top = TOPBAR_H + 14;
+	const ITEM = 51;
+	const SECTION = 47.5;
+	if (i < 9) return top + ITEM * i + 24;
+	if (i === 9) return top + ITEM * 9 + 30;
+	if (i < 14) return top + ITEM * 9 + SECTION + ITEM * (i - 10) + 24;
+	return top + ITEM * 9 + SECTION + ITEM * 4 + 30;
+};
+
 export const NAV_INDEX = {
 	acasa: 0,
 	status: 2,
