@@ -5,6 +5,9 @@ import {LogoLockup} from '../components/Logo';
 import {AppShell, NAV, NAV_INDEX, navY} from '../app/AppShell';
 import {HomePage, OperatiuniPage} from '../app/pages';
 import {StatusTablePage} from '../app/StatusTable';
+import {DashboardPage} from '../app/Dashboard';
+import {FlotaMaintPage} from '../app/FlotaMaint';
+import {PerformantaPage} from '../app/Performanta';
 import {FleetMapPage, MAP_T, ROUTE, mapPointAt} from '../app/FleetMap';
 import {Cursor} from '../components/Cursor';
 import {SIDEBAR_W} from '../brand';
@@ -12,41 +15,67 @@ import {SIDEBAR_W} from '../brand';
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 const ease = Easing.bezier(0.45, 0, 0.2, 1);
 
-// Scene 3 onwards, one continuous take inside the app:
+// Scene 3 onwards, one continuous take inside the app, going down the sidebar:
 // logo settles into the header → home page (held) → the sidebar floats in
-// while the camera rides down it, faster and faster → back up to
-// Status camioane (long hold) → Operațiuni → Hartă flotă.
+// while the camera rides down it, faster and faster → Dashboard → Status
+// camioane (long hold) → Operațiuni → Hartă flotă → Flotă › Mentenanță →
+// Performanță. Every camera move is eased in and out.
 export const T = {
 	logoLand: 24,
 	sweep: 104, // first sidebar item appears
 	sweepLen: 86,
-	clickStatus: 226,
-	status: 230,
-	clickOps: 500,
-	ops: 504,
-	clickMap: 596,
-	map: 600,
+	clickDash: 226,
+	dash: 230,
+	clickStatus: 426,
+	status: 430,
+	clickOps: 700,
+	ops: 704,
+	clickMap: 796,
+	map: 800,
+	clickFlota: 1130,
+	flota: 1134,
+	clickPerf: 1320,
+	perf: 1324,
 };
 
 const NAV_COUNT = NAV.length + 1; // + SISTEM
 // Accelerating reveal: the gaps between items shrink going down.
 export const revealAt = (i: number) => T.sweep + T.sweepLen * (1 - Math.pow(1 - i / (NAV_COUNT - 1), 1.7));
+// Inverse of revealAt: which (fractional) item is appearing at a frame.
+const itemAt = (frame: number) => {
+	const u = Math.min(1, Math.max(0, (frame - T.sweep) / T.sweepLen));
+	return (1 - Math.pow(1 - u, 1 / 1.7)) * (NAV_COUNT - 1);
+};
+const navYf = (x: number) => {
+	const i = Math.min(NAV_COUNT - 2, Math.floor(x));
+	return navY(i) + (navY(i + 1) - navY(i)) * (x - i);
+};
 
-const SIDEBAR_FX = 330; // camera focus x while riding the sidebar
+// While riding the sidebar the item being animated sits in the centre of the screen.
+const SIDEBAR_FX = 150;
 const ZOOM_SIDEBAR = 2.3;
 
 type Key = [number, number, number, number]; // frame, focus x, focus y, scale
 const ID: [number, number, number] = [960, 540, 1];
+const SWEEP_END = revealAt(NAV_COUNT - 1) + 6;
 
 const CAMERA: Key[] = [
 	[0, ...ID],
 	[60, ...ID],
 	[T.sweep - 14, 960, 540, 1.04],
 	[T.sweep, SIDEBAR_FX, navY(0), ZOOM_SIDEBAR],
-	...[3, 6, 9, 12].map((i): Key => [revealAt(i), SIDEBAR_FX, navY(i), ZOOM_SIDEBAR + 0.25 * (i / (NAV_COUNT - 1))]),
-	[revealAt(NAV_COUNT - 1) + 6, SIDEBAR_FX, navY(NAV_COUNT - 1), ZOOM_SIDEBAR + 0.25],
-	[T.clickStatus - 2, 520, navY(NAV_INDEX.status) + 120, 1.7],
-	[T.clickStatus + 6, 520, navY(NAV_INDEX.status) + 120, 1.7],
+	[SWEEP_END, SIDEBAR_FX, navY(NAV_COUNT - 1), ZOOM_SIDEBAR + 0.25],
+	// back up to Dashboard
+	[T.clickDash - 2, 520, 330, 1.7],
+	[T.clickDash + 6, 520, 330, 1.7],
+	[T.dash + 16, ...ID],
+	// Dashboard: KPI cards, pan down to Venituri zilnice, then Activitate dispeceri
+	[T.dash + 30, 1095, 330, 1.15],
+	[T.dash + 88, 1095, 330, 1.15],
+	[T.dash + 108, 1095, 560, 1.18],
+	[T.dash + 126, 1083, 646, 1.25],
+	[T.dash + 176, 1083, 646, 1.25],
+	[T.clickStatus - 6, ...ID],
 	[T.status + 18, ...ID],
 	// Status camioane: look at the status column, then drivers and tachograph
 	[T.status + 50, ...ID],
@@ -57,12 +86,32 @@ const CAMERA: Key[] = [
 	[T.status + 240, ...ID],
 	[T.map + 200, ...ID],
 	[T.map + 235, 760, 560, 1.12],
-	[T.map + 330, 760, 560, 1.12],
+	[T.map + 320, 760, 560, 1.12],
+	[T.clickFlota - 4, ...ID],
+	// Flotă › Mentenanță: down the plates, then the upcoming maintenance
+	[T.flota + 14, ...ID],
+	[T.flota + 30, 560, 420, 1.5],
+	[T.flota + 84, 560, 720, 1.5],
+	[T.flota + 102, 1100, 440, 1.5],
+	[T.flota + 126, 1100, 440, 1.5],
+	[T.flota + 166, 1100, 720, 1.5],
+	[T.clickPerf - 6, ...ID],
+	// Performanță: frame the KPI boxes and the Încasări și costuri chart
+	[T.perf + 12, ...ID],
+	[T.perf + 32, 1095, 470, 1.45],
+	[T.perf + 200, 1095, 470, 1.45],
 ];
 
 const cameraAt = (frame: number) => {
 	const t = CAMERA.map((k) => k[0]);
 	const v = (i: 1 | 2 | 3) => interpolate(frame, t, CAMERA.map((k) => k[i]), {...clamp, easing: ease});
+	if (frame > T.sweep && frame < SWEEP_END) {
+		// one continuous, accelerating ride down the menu
+		const x = itemAt(frame);
+		const settle = interpolate(frame, [SWEEP_END - 6, SWEEP_END], [0, 1], {...clamp, easing: ease});
+		const fy = navYf(x) * (1 - settle) + navY(NAV_COUNT - 1) * settle;
+		return {fx: SIDEBAR_FX, fy, s: ZOOM_SIDEBAR + 0.25 * (x / (NAV_COUNT - 1))};
+	}
 	return {fx: v(1), fy: v(2), s: v(3)};
 };
 
@@ -80,7 +129,8 @@ const B = ROUTE[ROUTE.length - 1];
 
 // Each run: the cursor fades in, glides between targets and clicks on arrival.
 const CURSOR_RUNS: {keys: {t: number; at: Pt; click?: boolean}[]; out: number}[] = [
-	{keys: [{t: T.clickStatus - 34, at: fixed(620, 620)}, {t: T.clickStatus, at: navPt(NAV_INDEX.status), click: true}], out: T.clickStatus + 22},
+	{keys: [{t: T.clickDash - 30, at: fixed(560, 520)}, {t: T.clickDash, at: navPt(NAV_INDEX.dashboard), click: true}], out: T.clickDash + 20},
+	{keys: [{t: T.clickStatus - 30, at: fixed(900, 640)}, {t: T.clickStatus, at: navPt(NAV_INDEX.status), click: true}], out: T.clickStatus + 22},
 	{keys: [{t: T.clickOps - 30, at: fixed(900, 760)}, {t: T.clickOps, at: navPt(NAV_INDEX.operatiuni), click: true}], out: T.clickOps + 22},
 	{keys: [{t: T.clickMap - 28, at: fixed(760, 700)}, {t: T.clickMap, at: navPt(NAV_INDEX.harta), click: true}], out: T.clickMap + 22},
 	{
@@ -91,6 +141,8 @@ const CURSOR_RUNS: {keys: {t: number; at: Pt; click?: boolean}[]; out: number}[]
 		],
 		out: T.map + MAP_T.clickB + 24,
 	},
+	{keys: [{t: T.clickFlota - 28, at: fixed(820, 760)}, {t: T.clickFlota, at: navPt(NAV_INDEX.flota), click: true}], out: T.clickFlota + 22},
+	{keys: [{t: T.clickPerf - 28, at: fixed(820, 760)}, {t: T.clickPerf, at: navPt(NAV_INDEX.performanta), click: true}], out: T.clickPerf + 22},
 ];
 
 const cursorAt = (frame: number, cam: {fx: number; fy: number; s: number}) => {
@@ -120,14 +172,20 @@ const cursorAt = (frame: number, cam: {fx: number; fy: number; s: number}) => {
 };
 
 const PAGES = [
+	{start: T.dash, nav: NAV_INDEX.dashboard, title: 'Dashboard', Page: DashboardPage},
 	{start: T.status, nav: NAV_INDEX.status, title: 'Status camioane', Page: StatusTablePage},
 	{start: T.ops, nav: NAV_INDEX.operatiuni, title: 'Operațiuni', Page: OperatiuniPage},
 	{start: T.map, nav: NAV_INDEX.harta, title: 'Hartă flotă', Page: FleetMapPage},
+	{start: T.flota, nav: NAV_INDEX.flota, title: 'Flotă', Page: FlotaMaintPage},
+	{start: T.perf, nav: NAV_INDEX.performanta, title: 'Performanță', Page: PerformantaPage},
 ];
 const CLICKS = [
+	{at: T.clickDash, nav: NAV_INDEX.dashboard},
 	{at: T.clickStatus, nav: NAV_INDEX.status},
 	{at: T.clickOps, nav: NAV_INDEX.operatiuni},
 	{at: T.clickMap, nav: NAV_INDEX.harta},
+	{at: T.clickFlota, nav: NAV_INDEX.flota},
+	{at: T.clickPerf, nav: NAV_INDEX.performanta},
 ];
 
 export const AppTour: React.FC = () => {
@@ -143,7 +201,7 @@ export const AppTour: React.FC = () => {
 	const bounds = [...PAGES.map((p) => p.start), durationInFrames + 10];
 	const active = (i: number) => {
 		if (i === NAV_INDEX.acasa) {
-			return interpolate(frame, [T.clickStatus - 2, T.clickStatus + 2], [1, 0], clamp);
+			return interpolate(frame, [T.clickDash - 2, T.clickDash + 2], [1, 0], clamp);
 		}
 		const k = PAGES.findIndex((p) => p.nav === i);
 		if (k === -1) return 0;
@@ -175,7 +233,7 @@ export const AppTour: React.FC = () => {
 					contentOpacity={interpolate(frame, [16, 26], [0, 1], clamp)}
 					contentShift={interpolate(frame, [12, 30], [140, 0], {...clamp, easing: Easing.out(Easing.cubic)})}
 				>
-					<Sequence from={14} durationInFrames={T.status + 8 - 14} layout="absolute-fill">
+					<Sequence from={14} durationInFrames={T.dash + 8 - 14} layout="absolute-fill">
 						<AbsoluteFill style={{background: C.bg}}>
 							<HomePage />
 						</AbsoluteFill>

@@ -59,6 +59,8 @@ export const navY = (i: number) => {
 
 export const NAV_INDEX = {
 	acasa: 0,
+	dashboard: 1,
+	flota: 8,
 	status: 2,
 	operatiuni: 3,
 	harta: 4,
